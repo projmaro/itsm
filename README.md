@@ -1,0 +1,8 @@
+# ITSM 운영지원 시스템
+
+ITIL 4 기반 IT 서비스 운영지원 시스템의 소개 페이지와 운영 매뉴얼입니다.
+
+- 소개: https://projmaro.github.io/itsm/
+- 운영 매뉴얼 (설치 · 사용자 등록 · 기본 데이터 · 사용 사례): https://projmaro.github.io/itsm/manual/
+
+페이지의 시험 수치는 개발 PC에서 실행한 결과이며, 화면과 예시는 합성 데이터입니다.

@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ITSM 운영 매뉴얼</title>
+<meta name="description" content="ITIL 4 기반 IT 서비스 관리(ITSM) 시스템의 설치·운영 매뉴얼. 개발 PC 초기 셋업, Keycloak 사용자 등록과 역할 부여, CMDB·서비스 카탈로그·SOP 같은 기본 데이터 작성, 장애·요청·변경·이벤트·지식·감사 사용 사례를 단계별로 설명한다. 흰 바탕에 붉은 탭과 규칙선으로 나눈 문서형 페이지로, 명령 복사 버튼과 역할표가 있다. 관리자 가이드, 운영 핸드북, 사용자 설명서.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#4b5761,#a9b7c0);--red:light-dark(#e3120b,#ff5a4c);--sl:light-dark(#2e6f8e,#86bdd6);--pan:light-dark(#e3ecf0,#172832);--rule:light-dark(#cdd7dc,#2b3d48);--code:light-dark(#f4f7f8,#0b1317)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4","Noto Serif KR",Georgia,serif;font-weight:700;line-height:1.12;margin:0}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:10px}
+h3{font-size:21px;margin:30px 0 8px}
+h4{font-size:16.5px;margin:20px 0 6px}
+p,li{max-width:72ch}
+a{color:var(--sl)}
+code{font:14px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto;padding:14px 16px;background:var(--code);border:1px solid var(--rule);border-radius:4px}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal;white-space:pre}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-top:1px solid var(--rule)}
+.in{max-width:1240px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;margin-bottom:18px}
+.lead{font-size:19px;color:var(--mut);max-width:62ch;margin:14px 0 0}
+.note{border-left:3px solid var(--sl);background:var(--pan);padding:10px 14px;margin:14px 0;max-width:86ch}
+.warn{border-left:3px solid var(--red);background:var(--pan);padding:10px 14px;margin:14px 0;max-width:86ch}
+.note p,.warn p{margin:4px 0}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px 0;white-space:nowrap}
+.scroll a{flex:none;text-decoration:none;color:var(--ink);border:1px solid var(--rule);padding:8px 12px;font-size:14.5px;min-height:40px;display:flex;align-items:center}
+.scroll a:hover,.scroll a:focus-visible{border-color:var(--red);color:var(--red)}
+@media(min-width:900px){nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}}
+nav.toc{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+/* 첫 화면 로드맵 */
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:30px;border-top:3px solid var(--ink)}
+.road>div{padding:16px 16px 18px 0;border-right:1px solid var(--rule)}
+.road>div+div{padding-left:16px}
+.road>div:last-child{border-right:0}
+.road b{display:block;font-family:"Source Serif 4","Noto Serif KR",serif;font-size:22px;margin-bottom:6px}
+.road .t{color:var(--red);font-weight:700;font-size:14px}
+.road ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.road li{margin:2px 0}
+@media(max-width:820px){.road{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.road>div:nth-child(2){border-right:0}.road>div:nth-child(3){padding-left:0;border-top:1px solid var(--rule)}.road>div:nth-child(4){border-top:1px solid var(--rule)}}
+@media(max-width:480px){.road{grid-template-columns:minmax(0,1fr)}.road>div{border-right:0;padding-left:0!important;border-top:1px solid var(--rule)}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+/* 표 */
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:700;border-bottom:2px solid var(--ink);white-space:nowrap}
+td code{font-size:13px}
+/* 단계 */
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0}
+ol.steps>li{counter-increment:s;position:relative;padding:8px 0 10px 44px;border-bottom:1px solid var(--rule);max-width:none}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:8px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;display:grid;place-items:center}
+ol.steps>li p{margin:4px 0}
+.who{display:inline-block;font-size:13.5px;font-weight:600;color:var(--sl);border:1px solid var(--sl);padding:0 7px;border-radius:3px;margin:0 4px 2px 0;white-space:nowrap}
+.scr{display:inline-block;font-size:13.5px;font-weight:600;background:var(--pan);padding:0 7px;border-radius:3px;white-space:nowrap}
+.case{border-top:3px solid var(--ink);margin-top:40px;padding-top:6px}
+.case h3{margin-top:10px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14.5px;color:var(--mut);margin:6px 0 4px}
+.code{position:relative;margin:10px 0;max-width:100ch}
+.copy{position:absolute;top:6px;right:6px;font:600 13px Inter,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:6px 10px;min-height:34px;cursor:pointer;border-radius:3px}
+.copy:hover,.copy:focus-visible{border-color:var(--red);color:var(--red)}
+.code pre{padding-right:70px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+figure{margin:18px 0}
+.shot{max-width:680px}
+.shot img{display:block;width:100%;height:auto;border:1px solid var(--rule)}
+.shot figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:start}
+.shots .shot{max-width:none}
+svg text{font-family:Inter,"Noto Sans KR",sans-serif}
+.arch{width:100%;min-width:720px;height:auto;max-width:1100px;display:block}
+.archw{overflow-x:auto}
+.ok{color:var(--sl);font-weight:700}
+.no{color:var(--red);font-weight:700}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="border-top:0">
+<div class="in">
+<span class="tab">운영 매뉴얼 · 설계서 v0.4 기준</span>
+<h1>설치부터 첫 변경 작업까지, 네 단계로 끝나는 ITSM 운영 매뉴얼</h1>
+<p class="lead">개발 PC에 인프라를 올리고, Keycloak에 사람과 역할을 등록하고, CMDB·카탈로그·SOP 같은 기본 데이터를 넣은 뒤, 장애·요청·변경·이벤트를 실제로 처리하는 순서대로 정리했습니다. 각 단계는 이 PC에서 실제로 실행해 확인한 명령과 화면입니다.</p>
+<div class="road" aria-label="도입 순서">
+  <div><span class="t">1단계 · 약 15분</span><b>설치</b><ul><li>비밀값 생성 <code>gen-env.py</code></li><li>인프라 9종 기동</li><li>기본값 통제 점검 68항목</li><li>서비스 4개 + 포털 기동</li></ul></div>
+  <div><span class="t">2단계</span><b>사용자 등록</b><ul><li>Keycloak 사용자 생성</li><li>역할(19종) 부여</li><li>담당 그룹(15개) 소속</li><li>팀장·보고 라인 지정</li></ul></div>
+  <div><span class="t">3단계</span><b>기본 데이터</b><ul><li>업무 캘린더·공휴일·작업창</li><li>CMDB: 업무서비스 → 서버</li><li>서비스 카탈로그·표준 변경</li><li>SOP·지식 공간·수집기</li></ul></div>
+  <div><span class="t">4단계</span><b>운영</b><ul><li>장애·요청·변경 처리</li><li>이벤트 자동 발행</li><li>지식·문제·CMDB 품질</li><li>감사·KPI·개선</li></ul></div>
+</div>
+<p class="note" style="margin-top:22px"><b>먼저 알아 둘 것.</b> 이 저장소는 <b>개발·검증용 구성</b>입니다. 운영 데이터는 넣지 말고 합성 데이터만 씁니다. 운영 전환 시 바꿔야 할 항목은 <a href="#prod">운영 전환 체크리스트</a>에, 아직 구현되지 않았거나 모의로 동작하는 기능은 <a href="#limits">현재 제약</a>에 모았습니다.</p>
+</div>
+</header>
+
+<nav class="toc" aria-label="목차"><div class="in scroll">
+<a href="#arch">시스템 구성</a><a href="#install">1. 설치</a><a href="#users">2. 사용자 등록</a><a href="#data">3. 기본 데이터</a><a href="#cases">4. 사용 사례</a><a href="#ops">5. 일상 운영</a><a href="#trouble">6. 문제 해결</a><a href="#limits">7. 현재 제약</a><a href="#ref">부록</a>
+</div></nav>
+
+<!-- ============================================================ 구성 -->
+<section class="band" id="arch"><div class="in">
+<h2>시스템은 포털·핵심 서비스·이벤트 파이프라인·알림의 네 갈래로 움직입니다</h2>
+<p>사용자는 포털에서 로그인(Keycloak, PKCE)하고, 모든 업무 규칙은 <code>itsm-core</code> 한 곳에서 판단합니다. 감시 도구의 이벤트는 서명 검증 → 정규화 → 상관분석을 거쳐 인시던트가 되고, 티켓의 모든 변화는 해시 체인 이력에 쌓인 뒤 Outbox → Kafka → 알림 서비스로 메일이 나갑니다.</p>
+<figure class="archw">
+<svg class="arch" viewBox="0 0 1100 430" role="img" aria-label="시스템 구성도">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mut)"/></marker></defs>
+  <g fill="none" stroke="var(--mut)" stroke-width="1.6" marker-end="url(#ar)">
+    <path d="M190 88H352"/><path d="M190 238H262"/><path d="M412 238H476"/><path d="M578 238H632"/><path d="M712 210V150"/>
+    <path d="M780 88H860"/><path d="M880 125V200"/><path d="M640 118V200" /><path d="M500 118V350H560"/>
+    <path d="M470 60V30H880V52"/>
+  </g>
+  <g font-size="14" fill="var(--ink)">
+    <rect x="20" y="52" width="170" height="72" fill="var(--pan)" stroke="var(--rule)"/><text x="36" y="82" font-weight="700">포털 (React)</text><text x="36" y="104" fill="var(--mut)">15173 · PKCE 로그인</text>
+    <rect x="352" y="40" width="428" height="110" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="372" y="70" font-weight="700" font-size="17">itsm-core</text><text x="372" y="94" fill="var(--mut)">티켓·SLA·승인·변경·SOP·CMDB·지식·감사·KPI</text><text x="372" y="116" fill="var(--mut)">18080 · 권한 판단·해시 체인·Outbox</text>
+    <rect x="20" y="202" width="170" height="72" fill="var(--pan)" stroke="var(--rule)"/><text x="36" y="232" font-weight="700">감시 도구·SIEM</text><text x="36" y="254" fill="var(--mut)">HMAC 서명 전송</text>
+    <rect x="262" y="210" width="150" height="56" fill="var(--bg)" stroke="var(--ink)"/><text x="276" y="235" font-weight="700">event-gateway</text><text x="276" y="255" fill="var(--mut)">18081 · 서명 검증</text>
+    <rect x="476" y="210" width="102" height="56" fill="var(--pan)" stroke="var(--rule)"/><text x="488" y="235" font-weight="700">Kafka</text><text x="488" y="255" fill="var(--mut)">events.raw</text>
+    <rect x="632" y="210" width="160" height="56" fill="var(--bg)" stroke="var(--ink)"/><text x="646" y="235" font-weight="700">event-normalizer</text><text x="646" y="255" fill="var(--mut)">18083 · 정규화</text>
+    <rect x="800" y="52" width="160" height="72" fill="var(--pan)" stroke="var(--rule)"/><text x="816" y="82" font-weight="700">PostgreSQL 18</text><text x="816" y="104" fill="var(--mut)">OpenSearch · Valkey</text>
+    <rect x="800" y="200" width="170" height="72" fill="var(--pan)" stroke="var(--rule)"/><text x="816" y="230" font-weight="700">RustFS (S3)</text><text x="816" y="252" fill="var(--mut)">감사 WORM 앵커</text>
+    <rect x="560" y="322" width="210" height="56" fill="var(--bg)" stroke="var(--ink)"/><text x="574" y="347" font-weight="700">notification-service</text><text x="574" y="367" fill="var(--mut)">ticket.events → 메일</text>
+    <rect x="800" y="322" width="170" height="56" fill="var(--pan)" stroke="var(--rule)"/><text x="816" y="347" font-weight="700">Mailpit</text><text x="816" y="367" fill="var(--mut)">개발용 SMTP</text>
+    <text x="560" y="24" fill="var(--mut)">Keycloak 18180 · 모든 API 호출은 토큰 검증</text>
+    <text x="656" y="190" fill="var(--mut)" font-size="13">events.normalized</text>
+    <text x="370" y="342" fill="var(--mut)" font-size="13">Outbox → ticket.events</text>
+  </g>
+  <path d="M770 350H800" stroke="var(--mut)" stroke-width="1.6" marker-end="url(#ar)" fill="none"/>
+  <path d="M770 340C800 300 760 200 690 130" stroke="var(--red)" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ar)" fill="none"/>
+  <text x="700" y="300" fill="var(--red)" font-size="13">전송 결과 회신</text>
+</svg>
+</figure>
+<div class="tw"><table class="stack">
+<thead><tr><th>구성요소</th><th>역할</th><th>포트 (127.0.0.1 전용)</th></tr></thead>
+<tbody>
+<tr><td>itsm-core</td><td>업무 규칙, API, 스케줄러(SLA·승인 기한·자동 종료·이벤트 해소·감사 앵커)</td><td>18080 API · 18090 actuator</td></tr>
+<tr><td>event-gateway</td><td>수집기 서명(HMAC-SHA256)·시각·재전송 검증 후 <code>events.raw</code> 적재</td><td>18081 · 18091</td></tr>
+<tr><td>event-normalizer</td><td>필드 검증·심각도 표준화·CI 식별 키 추출 → <code>events.normalized</code></td><td>18083</td></tr>
+<tr><td>notification-service</td><td>수신자별 채널(메일) 발송, 중복 방지(Valkey), 결과를 <code>notification.results</code>로 회신, 형식 오류는 DLQ</td><td>18082</td></tr>
+<tr><td>PostgreSQL · OpenSearch(nori) · Valkey · Kafka · Keycloak · OpenBao · RustFS · Mailpit</td><td>저장소·검색·캐시·메시지·인증·비밀 금고·WORM 보관·메일 확인</td><td>15432 · 19200 · 16379 · 19092 · 18180 · 18200 · 19000 · 18025</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============================================================ 설치 -->
+<section class="band" id="install"><div class="in">
+<h2>1. 설치: 비밀값을 만들고, 인프라를 올리고, 기본값 통제를 먼저 확인합니다</h2>
+<p>모든 계정명·비밀번호는 설치할 때 무작위로 생성되며 제품 기본값(admin/admin, 5432, 9092 등)은 하나도 쓰지 않습니다. 비밀값은 <code>infra/.env</code>에만 있고, 명령행 인자로 넘기지 않습니다.</p>
+
+<h3>사전 요구</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>항목</th><th>버전</th><th>확인</th></tr></thead>
+<tbody>
+<tr><td>Docker Desktop (WSL2)</td><td>최신</td><td><code>docker compose version</code></td></tr>
+<tr><td>Git Bash, Python 3</td><td>Python 3.11 이상 권장</td><td><code>python --version</code></td></tr>
+<tr><td>JDK</td><td>25 이상 (이 PC는 26.0.2)</td><td><code>java -version</code> 또는 <code>JAVA_HOME</code></td></tr>
+<tr><td>Node.js</td><td>24 이상</td><td><code>node --version</code></td></tr>
+<tr><td>메모리</td><td>16GB 이상 권장 (OpenSearch·Kafka·Keycloak 동시 기동)</td><td></td></tr>
+</tbody></table></div>
+
+<h3>순서</h3>
+<ol class="steps">
+<li><p><b>비밀값 생성</b> (처음 한 번). CSPRNG로 DB·Kafka·Keycloak·메일·이벤트 수집기 키를 만들고 관리자 계정명도 무작위로 정합니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>cd infra
+python scripts/gen-env.py              # .env 생성 (이미 있으면 덮어쓰지 않음)
+python scripts/gen-env.py --add-missing  # 새 버전에서 추가된 키만 덧붙임</code></pre></div>
+<p class="warn"><b>재생성 주의.</b> <code>--force</code>로 다시 만들면 기존 DB·Keycloak 비밀번호와 맞지 않으므로 <code>docker compose down -v</code>로 볼륨까지 지워야 합니다. 개발 데이터가 모두 사라집니다. <code>.env</code>는 커밋·메신저 전송 금지입니다.</p></li>
+<li><p><b>인프라 기동.</b> OpenSearch 이미지(nori 포함) 빌드가 있어 첫 기동은 2~3분 걸립니다. 모든 컨테이너가 <code>healthy</code>가 될 때까지 기다립니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>docker compose up -d --build
+docker compose ps</code></pre></div></li>
+<li><p><b>기본값 통제 점검</b> (약 5분). 포트 바인딩, 기본 계정 차단, 잘못된 비밀번호 거부, Kafka ACL(서비스 계정별 토픽 권한), Valkey default 사용자 비활성, OpenSearch TLS, Mailpit 인증 등 68개 항목을 확인합니다. 하나라도 실패하면 종료 코드 1입니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>bash scripts/verify-hardening.sh</code></pre></div></li>
+<li><p><b>백엔드 서비스 4개 기동</b> (터미널 4개). <code>dev</code> 프로파일이 <code>../infra/.env</code>를 읽습니다. itsm-core 첫 기동 때 Flyway가 스키마 V1~V12와 개발용 합성 시드(조직·CMDB·카탈로그·SOP·지식)를 적용합니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>cd backend
+./gradlew :apps:itsm-core:bootRun --args='--spring.profiles.active=dev'
+./gradlew :apps:event-gateway:bootRun
+./gradlew :apps:event-normalizer:bootRun
+./gradlew :apps:notification-service:bootRun
+# PowerShell: .\gradlew.bat :apps:itsm-core:bootRun</code></pre></div>
+<p class="note"><code>e2e</code> 프로파일(<code>dev,e2e</code>)은 자동 시험용으로 승인 기한·자동 종료·이벤트 해소 시간을 수십 초로 줄입니다. 화면으로 직접 써 볼 때는 <code>dev</code>만 켜세요. 그렇지 않으면 해결한 티켓이 40초 뒤 자동 종료됩니다.</p></li>
+<li><p><b>포털 기동.</b> 브라우저에서 <code>http://localhost:15173</code>을 열면 Keycloak 로그인 화면으로 이동합니다. 포트는 Keycloak 리다이렉트 URI와 같아야 하므로 바꾸지 않습니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>cd frontend
+npm ci          # .npmrc: 설치 스크립트 실행 금지, 정확한 버전 고정
+npm run dev</code></pre></div></li>
+<li><p><b>첫 로그인 확인.</b> <code>requester1</code>로 로그인합니다. 테스트 사용자 비밀번호는 모두 <code>.env</code>의 <code>ITSM_TEST_USER_PASSWORD</code>입니다(직접 파일을 열어 확인하고, 화면 공유·문서에 붙이지 마세요). 상단에 이름이 보이고 <span class="scr">내 요청</span> 목록이 열리면 정상입니다.</p></li>
+<li><p><b>종단 간 점검</b>(선택, 각 약 5분). 개발 DB에 합성 티켓을 만들며 인증 → 티켓 → Kafka → 메일, 이벤트 서명, 해시 체인 변조 탐지, 이벤트 → 인시던트 자동 발행, DLQ를 확인합니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>cd infra
+bash scripts/smoke-e2e.sh                              # 83개 항목
+PYTHONIOENCODING=utf-8 python scripts/e2e-features.py   # 156개 항목 (itsm-core 는 dev,e2e 로 기동)</code></pre></div></li>
+</ol>
+
+<h3>설치 결과 확인 화면</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>확인 대상</th><th>주소</th><th>로그인</th></tr></thead>
+<tbody>
+<tr><td>포털</td><td><code>http://localhost:15173</code></td><td>테스트 사용자</td></tr>
+<tr><td>Keycloak 관리 콘솔</td><td><code>http://localhost:18180/admin</code></td><td><code>.env</code>의 <code>KEYCLOAK_ADMIN_USER</code> / <code>KEYCLOAK_ADMIN_PASSWORD</code></td></tr>
+<tr><td>Mailpit (발송 메일 확인)</td><td><code>http://localhost:18025</code></td><td><code>MAILPIT_UI_USER</code> / <code>MAILPIT_UI_PASSWORD</code></td></tr>
+<tr><td>RustFS 콘솔 (감사 WORM 버킷)</td><td><code>http://localhost:19001</code></td><td>S3 관리자 키 (<code>.env</code>)</td></tr>
+<tr><td>서비스 상태</td><td><code>http://127.0.0.1:18090/actuator/health</code></td><td>없음 (health만 노출)</td></tr>
+</tbody></table></div>
+
+<h3 id="prod">운영 전환 체크리스트</h3>
+<p>개발 구성은 편의를 위해 몇 가지를 단순화했습니다. 운영에 올리기 전에 아래를 모두 바꿉니다(설계서 §12.15.7).</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>개발 구성</th><th>운영</th></tr></thead>
+<tbody>
+<tr><td>Kafka SASL_PLAINTEXT/PLAIN</td><td>TLS + SCRAM 또는 mTLS</td></tr>
+<tr><td>Keycloak <code>start-dev</code>(HTTP), MFA 없음 (승인 재인증은 acr 1 허용)</td><td><code>start</code> + TLS, 관리 콘솔 분리, OTP/WebAuthn, <code>accepted-acr: "2"</code></td></tr>
+<tr><td>OpenBao dev 모드, 비밀값은 <code>.env</code></td><td>운영 모드·자동 봉인 해제, 서비스는 런타임에 금고에서 주입</td></tr>
+<tr><td>SMTP 평문 AUTH, Mailpit</td><td>사내 메일 릴레이 + TLS</td></tr>
+<tr><td>Flyway <code>db/dev</code> 합성 시드</td><td>제외 (<code>dev</code> 프로파일 미사용). 기본 데이터는 3장 방식으로 별도 적재</td></tr>
+<tr><td>이벤트 재전송 방지 캐시: 인스턴스 메모리</td><td>다중 인스턴스면 Valkey 공유</td></tr>
+<tr><td>포털 CSP: 빌드 산출물 meta 태그</td><td>웹 서버 응답 헤더 + <code>frame-ancestors</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============================================================ 사용자 -->
+<section class="band" id="users"><div class="in">
+<h2>2. 사용자 등록: 사람은 Keycloak에 만들고, ITSM은 첫 로그인 때 역할과 그룹을 가져옵니다</h2>
+<p>ITSM에는 별도 회원 가입이 없습니다(<code>registrationAllowed=false</code>). 사용자·역할·담당 그룹은 모두 Keycloak realm <code>itsm</code>에서 관리하고, itsm-core는 토큰의 <code>realm_access.roles</code>와 <code>groups</code>를 읽어 사람 정보(<code>person</code>)·역할·그룹을 1분 주기로 맞춥니다.</p>
+
+<div class="grid2">
+<div>
+<h3>사용자 만들기</h3>
+<ol class="steps">
+<li><p>Keycloak 관리 콘솔 → 왼쪽 위 realm 선택에서 <b>itsm</b> → <b>Users</b> → <b>Create new user</b>.</p></li>
+<li><p><b>Username</b>: 영문 소문자 사번 형식 권장 (화면·이력에 표시). <b>Email</b>: 업무 메일. 알림이 이 주소로 갑니다. <b>Email verified</b> 켜기. <b>First name</b>: 화면에 보일 이름.</p></li>
+<li><p><b>Credentials</b> 탭 → <b>Set password</b>. 정책: 12자 이상, 사용자명과 달라야 함. <b>Temporary</b>를 켜면 첫 로그인 때 본인이 바꿉니다.</p></li>
+<li><p><b>Role mapping</b> 탭 → <b>Assign role</b> → <i>Filter by realm roles</i>에서 아래 역할표에 맞게 부여.</p></li>
+<li><p><b>Groups</b> 탭 → <b>Join group</b> → 담당 그룹 선택 (배정·알림·승인 대상 판단에 쓰임).</p></li>
+<li><p>본인이 포털에 한 번 로그인하면 ITSM 사람 정보가 생깁니다. 역할을 바꾼 뒤에는 다시 로그인하거나 토큰 갱신(5분)을 기다립니다.</p></li>
+</ol>
+</div>
+<div>
+<h3>보안 기본값 (realm)</h3>
+<div class="tw"><table>
+<tbody>
+<tr><th>비밀번호 정책</th><td>12자 이상, 사용자명 사용 금지</td></tr>
+<tr><th>무차별 대입 방지</th><td>켜짐 (반복 실패 시 잠금)</td></tr>
+<tr><th>액세스 토큰 수명</th><td>5분</td></tr>
+<tr><th>SSO 유휴 만료</th><td>30분</td></tr>
+<tr><th>포털 클라이언트</th><td><code>itsm-portal</code>: 공개 클라이언트, PKCE(S256) 필수, 리다이렉트 <code>http://localhost:15173/*</code></td></tr>
+<tr><th>자동화 클라이언트</th><td><code>itsm-dev-cli</code>(점검·연동), <code>itsm-cicd</code>(배포 기록): client_credentials</td></tr>
+</tbody></table></div>
+<p class="warn"><b>그룹 알림은 로그인한 적 있는 사람에게만 갑니다.</b> 담당 그룹 전원 알림은 ITSM <code>person</code> 표 기준이라, 계정만 만들고 한 번도 로그인하지 않은 사람은 빠집니다. 오픈 전에 담당자 전원이 한 번씩 로그인하게 하세요. HR 연동 사전 등록은 아직 없습니다.</p>
+</div>
+</div>
+
+<h3>역할표: 무엇을 할 수 있는가</h3>
+<p>화면은 역할에 따라 메뉴를 숨기지만, 실제 허용 여부는 항상 서버가 다시 판단합니다(기본 거부, 남의 티켓은 존재 자체를 숨김: 404).</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>역할 (realm role)</th><th>대표 업무</th><th>주요 메뉴</th></tr></thead>
+<tbody id="roles"></tbody></table></div>
+
+<h3>담당 그룹 (realm group)</h3>
+<p>CI의 <code>owner_group</code>, 카탈로그의 이행 그룹, 변경의 담당 그룹이 이 이름과 같아야 배정·알림이 맞게 갑니다. 그룹 이름을 바꾸면 CMDB·카탈로그 데이터도 함께 바꿔야 합니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>그룹</th><th>용도</th><th>그룹</th><th>용도</th></tr></thead>
+<tbody>
+<tr><td><code>service-desk</code></td><td>1차 접수·일반 요청 이행</td><td><code>erp-ops</code></td><td>ERP 업무서비스 운영 (CI 담당 그룹 예시)</td></tr>
+<tr><td><code>mw-ops</code></td><td>WAS·미들웨어, 인증서</td><td><code>dba</code></td><td>DBMS, DB 권한 이행</td></tr>
+<tr><td><code>infra-ops</code></td><td>서버·OS</td><td><code>storage</code></td><td>스토리지</td></tr>
+<tr><td><code>iam-ops</code></td><td>계정·비밀번호</td><td><code>gw-ops</code></td><td>그룹웨어</td></tr>
+<tr><td><code>mail-ops</code></td><td>메일</td><td><code>security-ops</code></td><td>보안 이벤트·보안 문서</td></tr>
+<tr><td><code>cmdb-admin</code></td><td>드리프트·계획 불일치 작업(TSK) 수신</td><td><code>cab</code></td><td>변경 자문 위원회</td></tr>
+<tr><td><code>kb-editors</code></td><td>지식 편집자</td><td><code>problem-mgmt</code></td><td>문제 관리</td></tr>
+<tr><td><code>vendor-acme</code></td><td>협력사 예시 (배정받은 티켓만 열람)</td><td></td><td></td></tr>
+</tbody></table></div>
+
+<h3>팀장과 보고 라인</h3>
+<ul>
+<li><b>그룹 팀장</b> = 해당 그룹 소속 + <code>group-manager</code> 역할. SLA 75% 경고·위반, 재오픈, 저위험 변경 승인(담당 팀장 단계)을 받습니다.</li>
+<li><b>보고 라인</b>(요청자의 상급자)은 카탈로그 결재선의 <b>팀장 승인</b>(MANAGER) 단계에 쓰입니다. 화면이나 HR 연동이 아직 없어 SQL로 지정합니다. 지정하지 않으면 <code>approver</code> 역할 보유자 누구나 결재할 수 있는 역할 결재로 바뀝니다.</li>
+</ul>
+<div class="code"><button class="copy" type="button">복사</button><pre><code># infra 폴더에서. 비밀번호는 컨테이너 환경변수로만 전달 (명령행에 쓰지 않음)
+docker compose exec -T postgres sh -c 'PGPASSWORD="$ITSM_APP_PASSWORD" psql -h 127.0.0.1 -p 15432 -U itsm_app -d itsm' &lt;&lt;'SQL'
+SET search_path = itsm;
+UPDATE person SET manager_id = (SELECT person_id FROM person WHERE username = 'approver1')
+ WHERE username IN ('requester1', 'requester2');
+SQL</code></pre></div>
+
+<h3>퇴사·권한 회수</h3>
+<ol class="steps">
+<li><p>Keycloak에서 사용자 <b>Enabled</b> 끄기 → 즉시 로그인 불가, 기존 토큰은 최대 5분 뒤 만료.</p></li>
+<li><p>ITSM 내부에서 배정·알림 대상에서 빼려면 <code>UPDATE person SET active = false WHERE username = '…';</code> (위와 같은 방식). 담당 중인 티켓은 처리 큐에서 재배정합니다.</p></li>
+<li><p>이력·감사 로그의 이름은 지우지 않습니다(해시 체인 보존).</p></li>
+</ol>
+
+<h3>서비스 계정과 협력사</h3>
+<ul>
+<li><b>CI/CD 파이프라인</b>: 클라이언트 <code>itsm-cicd</code>(역할 <code>cicd-pipeline</code>). 시크릿은 Keycloak → Clients → itsm-cicd → Credentials에서 교체하고 파이프라인 비밀 저장소에만 둡니다.</li>
+<li><b>수집·연동</b>: <code>integration</code> 역할 클라이언트(개발은 <code>itsm-dev-cli</code>)로 CMDB 수집 조정(<code>/api/v1/cmdb/reconcile</code>)을 호출합니다.</li>
+<li><b>협력사</b>: <code>vendor</code> 역할 + 협력사 그룹. 배정받은 티켓만 보이며, 변경·SOP 실행 쓰기 API는 현재 직원 전용이라 협력사는 쓸 수 없습니다(<a href="#limits">제약</a>).</li>
+</ul>
+</div></section>
+
+<!-- ============================================================ 기본 데이터 -->
+<section class="band" id="data"><div class="in">
+<h2>3. 기본 데이터: 달력 → CMDB → 카탈로그 → 표준 변경 → SOP → 지식 순으로 넣습니다</h2>
+<p>뒤 단계가 앞 단계를 참조합니다. 카탈로그 결재선은 CMDB의 서비스 오너를, 표준 변경 템플릿은 SOP 검증본을, SLA는 업무 캘린더를 씁니다. 개발 PC에는 전사 ERP를 예로 든 합성 데이터가 이미 들어 있으니 그대로 따라 해 보고, 운영에서는 같은 순서로 실제 데이터를 넣습니다.</p>
+
+<div class="tw"><table class="stack">
+<thead><tr><th>순서</th><th>데이터</th><th>등록 방법</th><th>권한</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>업무 캘린더·공휴일</td><td>SQL (<code>business_calendar</code>, <code>business_holiday</code>)</td><td>DB 운영자</td></tr>
+<tr><td>2</td><td>정기 작업창</td><td>SQL (<code>maintenance_window</code>)</td><td>DB 운영자</td></tr>
+<tr><td>3</td><td>CMDB CI·관계</td><td>화면 <span class="scr">CMDB</span> 또는 API, 대량은 수집 조정</td><td>config-manager</td></tr>
+<tr><td>4</td><td>서비스 카탈로그</td><td>SQL (<code>catalog_category</code>, <code>catalog_item</code>)</td><td>DB 운영자</td></tr>
+<tr><td>5</td><td>변경 동결 기간</td><td>화면 <span class="scr">변경 일정</span> / API</td><td>change-manager</td></tr>
+<tr><td>6</td><td>SOP</td><td>화면 <span class="scr">표준 작업절차(SOP)</span> / API</td><td>작성 resolver → 검토 sop-reviewer → 승인 change-manager</td></tr>
+<tr><td>7</td><td>표준 변경 템플릿</td><td>API <code>/api/v1/change-templates</code></td><td>작성 → 변경 관리자·서비스 오너 승인</td></tr>
+<tr><td>8</td><td>지식 공간·문서</td><td>화면 <span class="scr">지식(KB)</span> / API</td><td>knowledge-manager</td></tr>
+<tr><td>9</td><td>이벤트 수집기</td><td>설정 파일 + 비밀값</td><td>시스템 관리자</td></tr>
+</tbody></table></div>
+
+<h3>3-1. 업무 캘린더와 공휴일</h3>
+<p>P3·P4 인시던트와 서비스 요청 SLA는 업무시간(기본 <code>KR-STD</code>: 평일 09~18시, Asia/Seoul)으로 계산합니다. P1·P2는 24시간 달력 시간입니다.</p>
+<p class="warn"><b>지금 할 일: 2027년 공휴일 등록.</b> 기본 데이터에는 2026년 공휴일만 들어 있습니다. 2027년 1월 1일부터는 공휴일이 근무일로 계산되어 SLA 기한이 짧게 잡힙니다. 정부 공고(월력요항)를 보고 연 1회 등록하세요.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>SET search_path = itsm;
+INSERT INTO business_holiday (calendar_code, holiday, name) VALUES
+    ('KR-STD', '2027-01-01', '신정')
+    -- , ('KR-STD', '2027-MM-DD', '설날') ... 공고된 날짜를 모두 추가
+ON CONFLICT DO NOTHING;
+-- 별도 근무 체계(예: 24x7 운영센터)가 필요하면 캘린더를 추가
+-- INSERT INTO business_calendar VALUES ('KR-NOC', '운영센터 (매일 08-20시)', 'Asia/Seoul', '08:00', '20:00', '{1,2,3,4,5,6,7}');</code></pre></div>
+<p>SQL은 <a href="#users">2장 보고 라인</a>과 같은 <code>docker compose exec … psql</code> 방식으로 실행합니다. 변경은 10분 안에 반영됩니다(캘린더 캐시).</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>우선순위</th><th>응답 목표</th><th>해결 목표</th><th>기준</th></tr></thead>
+<tbody>
+<tr><td>P1</td><td>15분</td><td>4시간</td><td>24시간 달력</td></tr>
+<tr><td>P2</td><td>30분</td><td>8시간</td><td>24시간 달력</td></tr>
+<tr><td>P3</td><td>업무 4시간</td><td>업무 3일</td><td>업무시간 (1일 = 9시간)</td></tr>
+<tr><td>P4</td><td>업무 1일</td><td>업무 5일</td><td>업무시간</td></tr>
+</tbody></table></div>
+<p class="note">우선순위 = 영향도 × 긴급도 (높음·높음 = P1, 높음·중간 = P2 …). 사용자 신고의 영향도는 영향 CI의 최고 등급(Tier 1 = 높음)으로 추정하고 서비스 데스크가 조정합니다. SLA 목표값은 현재 코드(<code>TicketRules.incidentSla</code>)에 있어, 바꾸려면 수정·배포가 필요합니다.</p>
+
+<h3>3-2. 정기 작업창</h3>
+<p>변경 위험 평가의 "작업 시간대" 요소가 이 창을 봅니다. 승인된 작업창 안이면 1점, 업무시간 밖이면 2점, 업무시간이면 3점입니다. 기본값은 <b>화·목 22:00~06:00</b>, <b>토 00:00~08:00</b>입니다(자정을 넘는 창 지원).</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>INSERT INTO itsm.maintenance_window (name, days, start_time, end_time)
+VALUES ('월말 작업창 (일 02:00~06:00)', '{7}', '02:00', '06:00');   -- days: 1=월 … 7=일</code></pre></div>
+
+<h3>3-3. CMDB: 업무 서비스부터 위에서 아래로</h3>
+<p>영향도 분석·우선순위·결재선·이벤트 식별이 모두 CMDB를 씁니다. 업무 서비스(BS)를 먼저 만들고 애플리케이션 → 환경별 인스턴스 → 미들웨어·DBMS → VM·서버 → 스토리지·네트워크 순으로 내려가며 관계를 잇습니다.</p>
+<div class="grid2">
+<div>
+<h4>CI를 만들 때 꼭 정할 값</h4>
+<ul>
+<li><b>클래스</b>: 28종 중 구체 클래스 (예: <code>BUSINESS_SERVICE</code>, <code>APPLICATION_INSTANCE</code>, <code>MIDDLEWARE</code>, <code>DBMS_INSTANCE</code>, <code>VIRTUAL_MACHINE</code>, <code>PHYSICAL_SERVER</code>, <code>VOLUME</code>). 번호는 <code>CI-SRV-000001</code>처럼 자동 부여.</li>
+<li><b>환경</b>: PRD / STG / DEV 등, <b>중요도 Tier</b> 1~4 (1이 가장 중요).</li>
+<li><b>담당 그룹</b>(<code>ownerGroup</code>) = Keycloak 그룹 이름, <b>서비스 오너</b>(업무 서비스).</li>
+<li><b>필수 속성</b>: 물리 서버 <code>hostname</code>, <code>serial_no</code> · VM <code>hostname</code> · DBMS·미들웨어 <code>product</code>, <code>version</code> · 볼륨 <code>size_gb</code> · 스토리지 <code>serial_no</code>.</li>
+<li><b>식별 키</b>: 이벤트·수집 결과는 serial(+제조사) → vm_uuid → hostname+ip → ip 순으로 CI를 찾습니다. hostname을 정확히 넣어야 이벤트가 CI에 붙습니다.</li>
+</ul>
+</div>
+<div>
+<h4>통제 CI 규칙</h4>
+<p><b>Tier 1·2 이거나 PRD</b>인 CI는 "통제 CI"입니다. 통제 CI의 속성 수정, 그리고 한쪽 끝이라도 통제 CI인 관계의 추가·종료는 <b>승인된 RFC 번호</b>가 있어야 합니다. 그 RFC는 일정 확정(SCHEDULED)·작업 중(IMPLEMENTING)·검토(REVIEW) 상태이고 해당 CI를 변경 대상으로 가져야 합니다. 없으면 422로 거부됩니다.</p>
+<p>CI <b>등록</b> 자체에는 RFC가 필요 없습니다(기본 상태 PLANNED). 설명·비고 같은 자유 속성(<code>description</code>, <code>notes</code>, <code>url</code>, <code>contact</code>, <code>location_note</code>)은 RFC 없이 고칠 수 있습니다.</p>
+</div>
+</div>
+<h4>초기 적재 권장 순서</h4>
+<ol class="steps">
+<li><p><span class="who">cfgmgr1</span> <span class="scr">CMDB</span> → CI 등록으로 업무 서비스·애플리케이션·인프라 CI를 만듭니다(또는 아래 API로 일괄 등록).</p></li>
+<li><p><span class="who">resolver</span> "CMDB 초기 적재" 정상 변경(RFC)을 하나 작성하고 관계를 맺을 원천 CI 전부를 변경 대상으로 지정합니다. 승인을 받아 SCHEDULED가 되게 합니다.</p></li>
+<li><p>관계를 추가할 때 그 RFC 번호를 입력합니다. 이력(<code>ci_history</code>)에 RFC가 함께 남습니다.</p></li>
+<li><p>적재가 끝나면 RFC를 작업 결과 SUCCESS → 검토 → 종료로 닫고, 업무 서비스별 <b>기준선</b>을 찍어 둡니다(이후 변화 비교용).</p></li>
+</ol>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>POST /api/v1/cis                          (config-manager)
+{ "classCode": "VIRTUAL_MACHINE", "name": "erp-was-vm03", "environment": "PRD",
+  "criticalityTier": 2, "ownerGroup": "mw-ops",
+  "attributes": { "hostname": "erp-was-vm03", "ip_address": "10.10.20.33", "os": "RHEL 9.6" } }
+
+POST /api/v1/cis/{원천CI}/relationships
+{ "relType": "hosted_on", "targetCiId": "{하이퍼바이저 호스트}", "changeTicketNumber": "CHG-2027-000001" }</code></pre></div>
+<p>관계 유형 12종: <code>depends_on</code>, <code>runs_on</code>, <code>hosted_on</code>, <code>uses_storage</code>, <code>part_of</code>, <code>connects_to</code>, <code>located_in</code>은 영향이 전파되고, <code>member_of</code>, <code>integrates_with</code>, <code>replicates_to</code>, <code>backed_up_by</code>, <code>covered_by</code>는 기본적으로 전파되지 않습니다(이중화 그룹을 지정하면 한쪽 장애는 "저하"로 계산).</p>
+
+<h3>3-4. 서비스 카탈로그</h3>
+<p>카탈로그 항목은 아직 관리 화면이 없어 SQL로 등록합니다. 한 항목은 입력 양식(JSON Schema), 신청 자격, 결재선, 이행 방식, 이행 그룹, SLA(업무시간), 운영 변경이 따르면 연결할 표준 변경 템플릿으로 이루어집니다. 개발 시드에는 기타 요청, DB 접근 권한, 비밀번호 초기화(셀프서비스), 소프트웨어 설치, 메일함 증설, 인증서 갱신, WAS 재기동(표준 변경) 7종이 있습니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>INSERT INTO itsm.catalog_item (code, category_id, name, description, form_schema, eligibility,
+                               approval_policy, fulfillment, fulfillment_group, sla_business_hours)
+SELECT 'VPN_ACCESS', category_id, 'VPN 접속 신청', '재택·출장용 VPN 계정 발급',
+  '{"type":"object","required":["reason","expires_on"],"properties":{
+     "reason":{"type":"string","title":"사유","minLength":5,"maxLength":500},
+     "expires_on":{"type":"string","title":"만료일","format":"date"}}}',
+  '{}',                                                         -- 자격: {"roles":[...]} 또는 {"stepUp":true}
+  '{"steps":[{"type":"MANAGER","label":"팀장 승인"},
+             {"type":"ROLE","role":"security-officer","kind":"SECURITY","label":"보안 승인","highRisk":true}]}',
+  '{"mode":"MANUAL","tasks":[{"title":"VPN 계정 발급","group":"security-ops"}]}',
+  'security-ops', 8
+FROM itsm.catalog_category WHERE code = 'ACCESS';</code></pre></div>
+<div class="tw"><table class="stack">
+<thead><tr><th>결재 단계 type</th><th>누가 결재하나</th></tr></thead>
+<tbody>
+<tr><td><code>MANAGER</code></td><td>요청자의 보고 라인 상급자(<code>manager_id</code>). 없으면 <code>approver</code> 역할</td></tr>
+<tr><td><code>DATA_OWNER</code></td><td>양식에서 고른 CI의 서비스 오너 → 그 업무 서비스의 오너 → <code>service-owner</code> 역할</td></tr>
+<tr><td><code>ROLE</code></td><td>지정 역할 보유자. <code>when</code>으로 조건부 단계 (예: 권한 수준이 DBA일 때만 보안 승인)</td></tr>
+</tbody></table></div>
+<p class="note">요청자·수혜자는 자기 요청의 결재자가 될 수 없습니다(DB 트리거로 강제). <code>highRisk</code> 단계는 결재 직전 최근 로그인(개발 10분, 운영 5분 + MFA)을 요구합니다. 양식 필드에 <code>"x-ci-ref": true</code>를 주면 CMDB에서 CI를 고르는 필드가 됩니다.</p>
+
+<h3>3-5. 변경 동결 기간</h3>
+<p><span class="who">chgmgr1</span> <span class="scr">변경 일정</span>에서 연말 결산처럼 변경을 막을 기간을 등록합니다. 동결 기간에 걸치는 변경은 충돌로 표시되고, 위험이 High가 아니면 CAB 예외 승인 단계가 추가됩니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>POST /api/v1/change-freezes   { "name": "연말 결산 동결", "startsAt": "2027-12-26T00:00:00+09:00", "endsAt": "2028-01-03T09:00:00+09:00" }</code></pre></div>
+
+<h3>3-6. SOP: 검증된 버전만 실행됩니다</h3>
+<p>SOP는 Markdown 본문과 실행 정의(JSON)로 이루어집니다. 정의에는 파라미터, 사전 조건, 단계(기대 결과·증적·실패 시 롤백 지점·이중 확인·반복 대상), 롤백 절차, 사후 점검이 들어가고, 적용 범위(CI 클래스·제품·버전·환경)를 정합니다. 롤백·사후 점검·단계별 증적이 없으면 저장되지 않습니다.</p>
+<ol class="steps">
+<li><p><span class="who">dba2 (작성)</span> <span class="scr">표준 작업절차(SOP)</span> → 새 SOP → 초안 저장 → 검토 요청.</p></li>
+<li><p><span class="who">dba1 (sop-reviewer)</span> 기술 검토 승인. 작성자 본인은 검토할 수 없습니다.</p></li>
+<li><p><span class="who">chgmgr1</span> 게시 승인 → <b>VERIFIED</b>, 재검증 기한 설정. 작성자·검토자·승인자는 모두 달라야 합니다.</p></li>
+<li><p>개정은 Minor(오탈자) / Major(절차 변경)로 새 버전을 만들고 같은 흐름을 거칩니다. 새 버전이 게시되면 이전 버전은 SUPERSEDED가 되며, 이미 그 버전을 고정한 변경은 그대로 수행할 수 있습니다. 결함 폐기·재검증 기한 경과 버전은 실행이 DB에서 거부됩니다.</p></li>
+</ol>
+<figure class="shot"><a href="img/sop-detail.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/sop-detail.webp" width="1019" height="1150" loading="lazy" alt="SOP 상세: 실행 횟수·성공률, 검증본, 작성·검토·승인자, 적용 범위, 파라미터"></a><figcaption>SOP 상세: 실행 횟수·성공률, 검증본, 작성·검토·승인자, 적용 범위, 파라미터</figcaption></figure>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>{ "parameters": [
+    { "name": "target",   "type": "ci_ref" },
+    { "name": "hostname", "type": "derived", "from": "target.hostname" },
+    { "name": "patch_id", "type": "string", "pattern": "^[0-9]{8}$" },
+    { "name": "nodes",    "type": "list" } ],
+  "preconditions": [ { "id": "PC1", "check": "RMAN 백업 성공 확인" } ],
+  "steps": [
+    { "id": "S1", "title": "노드별 RU 적용", "repeat_for": "nodes", "expected": "opatch lspatches 에 patch_id 표시",
+      "evidence": { "type": "log" }, "on_failure": "R1" },
+    { "id": "S2", "title": "서비스 기동 확인", "expected": "리스너 정상", "evidence": { "type": "screenshot" }, "dual_control": true } ],
+  "rollback": [ { "id": "R1", "trigger": "S1 실패", "steps": ["opatchauto rollback"] } ],
+  "postchecks": [ "업무 조회 정상", "알람 없음" ] }</code></pre></div>
+
+<h3>3-7. 표준 변경 템플릿</h3>
+<p>자주 하고 위험이 낮은 작업(WAS 재기동, 앱 배포)은 표준 변경으로 만들어 두면 충돌이 없을 때 승인 없이 바로 일정이 확정됩니다. 템플릿은 검증된 SOP 버전, 허용 CI 클래스·환경, 파라미터 범위, 허용 시간대(최대 24시간)를 가지며, 변경 관리자와 서비스 오너가 승인해야 ACTIVE가 됩니다. 개발 시드에는 <code>STD_WAS_RESTART</code>, <code>STD_APP_DEPLOY</code>가 있습니다.</p>
+
+<h3>3-8. 지식 공간</h3>
+<p><span class="who">kbmgr1</span> <span class="scr">지식(KB)</span>에서 공간을 만듭니다. 공간 유형에 따라 공개 범위와 검토 통제가 달라집니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>공간 예 (시드)</th><th>유형</th><th>성격</th></tr></thead>
+<tbody>
+<tr><td>OPS 운영 기술</td><td>TECHNOLOGY</td><td>플레이북·장애 대응. 직원 열람</td></tr>
+<tr><td>SEC 보안</td><td>RESTRICTED</td><td>보안 담당만. 제한 티켓의 처리 이력은 여기에만 쌓임</td></tr>
+<tr><td>KE 알려진 오류</td><td>KNOWN_ERROR</td><td>문제 관리에서 알려진 오류가 게시되는 공간</td></tr>
+<tr><td>ERP 업무 서비스</td><td>SERVICE</td><td>업무 서비스 CI(CI-BS-000001)와 연결</td></tr>
+<tr><td>FAQ 사용자</td><td>USER</td><td>최종 사용자 공개. 통제 공간이라 검토 후 게시</td></tr>
+</tbody></table></div>
+
+<h3>3-9. 이벤트 수집기 등록</h3>
+<p>감시 도구마다 수집기 ID와 서명 키를 하나씩 줍니다. 키는 <code>.env</code>(운영은 금고)에 두고 gateway 설정에서 참조합니다. 보안 이벤트(SIEM)는 정규화기 설정의 <code>siem-collectors</code>에 등록된 수집기만 인정합니다. 다른 수집기가 SIEM이라고 주장하면 일반 이벤트로 낮춥니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code># backend/apps/event-gateway/src/main/resources/application-dev.yml
+itsm:
+  gateway:
+    collectors:
+      dev-collector:  { secret: ${EVENT_COLLECTOR_DEV_SECRET} }
+      siem-collector: { secret: ${EVENT_COLLECTOR_SIEM_SECRET} }
+
+# 수집기가 보내는 요청 (허용 시각 ±300초, 같은 서명 재전송 거부, 본문 256KB 이하, Content-Length 필수)
+POST http://127.0.0.1:18081/ingest/v1/events
+X-ITSM-Collector: dev-collector
+X-ITSM-Timestamp: &lt;unix seconds&gt;
+X-ITSM-Signature: v1=&lt;hex(HMAC-SHA256(key, timestamp + "." + 본문 바이트))&gt;
+
+{ "source_system": "zabbix", "severity": "high", "check": "disk_io_latency",
+  "hostname": "erp-db-01", "summary": "erp-db-01 디스크 I/O 지연" }</code></pre></div>
+<p class="note">CI 식별 필드는 <code>hostname</code>, <code>ip</code>, <code>ci_id</code>(또는 <code>ci_lookup</code> 객체)입니다. 복구 시에는 같은 <code>check</code>·<code>hostname</code>으로 <code>"status":"resolved"</code>를 보내면 이벤트가 해소되고 인시던트 이력에 남습니다.</p>
+</div></section>
+
+<!-- ============================================================ 사용 사례 -->
+<section class="band" id="cases"><div class="in">
+<h2>4. 사용 사례: 실제 업무 흐름 열두 가지</h2>
+<p>각 사례는 개발 시드의 테스트 사용자로 그대로 재현할 수 있습니다. 회색 상자 속 이름은 포털 상단 메뉴입니다. 같은 흐름이 자동 시험(<code>e2e-features.py</code>, <code>smoke-e2e.sh</code>)에도 들어 있어 결과를 비교해 볼 수 있습니다.</p>
+<h3>포털 화면 구성</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>메뉴 줄</th><th>메뉴</th><th>보이는 사람</th></tr></thead>
+<tbody>
+<tr><td>첫째 줄</td><td><span class="scr">내 요청</span> <span class="scr">요청 등록</span> <span class="scr">서비스 카탈로그</span> <span class="scr">알림함</span> <span class="scr">서비스 상태</span> <span class="scr">지식(KB)</span></td><td>모든 사용자. 알림함 옆 숫자는 읽지 않은 알림</td></tr>
+<tr><td>첫째 줄</td><td><span class="scr">승인함</span></td><td>결재 대기가 있거나 결재 역할(approver, group-manager, change-manager, cab-member, service-owner, security-officer 등)이 있을 때. 숫자는 대기 건수</td></tr>
+<tr><td>둘째 줄</td><td><span class="scr">변경 일정</span></td><td>모든 사용자 (일반 사용자에게는 서비스명·작업 시간만)</td></tr>
+<tr><td>둘째 줄</td><td><span class="scr">처리 큐</span> <span class="scr">변경</span> <span class="scr">표준 작업절차(SOP)</span> <span class="scr">문제 관리</span> <span class="scr">CMDB</span> <span class="scr">CMDB 영향도</span> <span class="scr">이벤트</span> <span class="scr">KPI·개선</span></td><td>운영 담당자(직원). 감사·보안 담당은 처리 큐를 뺀 조회 메뉴</td></tr>
+<tr><td>둘째 줄</td><td><span class="scr">감사</span></td><td>auditor, security-officer</td></tr>
+</tbody></table></div>
+<p>권한이 없는 메뉴 주소를 직접 열면 <span class="scr">내 요청</span>으로 돌아갑니다. 티켓·변경·문제는 모두 <code>/tickets/{id}</code> 화면에서 유형별 패널(변경: 위험·승인·충돌·SOP 실행, 문제: RCA·알려진 오류)로 처리합니다. 화면은 400px 폭 휴대폰에서도 가로 스크롤 없이 동작합니다.</p>
+<div class="scroll" aria-label="사용 사례 목록">
+<a href="#c-inc">장애 신고</a><a href="#c-sr">서비스 요청·결재</a><a href="#c-event">이벤트 자동 발행</a><a href="#c-major">대형 장애</a><a href="#c-chg">정상 변경 + SOP</a><a href="#c-std">표준 변경</a><a href="#c-deploy">CI/CD 배포</a><a href="#c-prb">문제·알려진 오류</a><a href="#c-kb">지식 작성·검색</a><a href="#c-cmdb">CMDB 품질</a><a href="#c-audit">감사·무결성</a><a href="#c-kpi">KPI·개선</a>
+</div>
+
+<article class="case" id="c-inc">
+<h3>사용자 장애 신고부터 해결 확인까지</h3>
+<div class="meta"><span>참여: <span class="who">requester1 요청자</span><span class="who">agent1 서비스 데스크</span><span class="who">dba1 해결 담당</span></span><span>설계서 §7</span></div>
+<ol class="steps">
+<li><p><b>신고</b> <span class="scr">요청 등록</span>: 유형 "장애", 제목·설명·긴급도를 입력하고 영향받는 시스템(CI)을 고릅니다. 사용자는 영향도를 정할 수 없고, 영향 CI의 등급으로 추정됩니다. 번호(<code>INC-2026-000123</code>), 우선순위, 담당 그룹(CI의 담당 그룹), 응답·해결 SLA가 즉시 정해지고 접수 메일이 갑니다. P1·P2면 담당 그룹 전원에게도 바로 알립니다.</p></li>
+<li><p><b>접수·배정</b> <span class="scr">처리 큐</span>: 미종료 티켓이 번호·유형·상태·우선순위·담당 그룹과 함께 나옵니다. 서비스 데스크가 티켓을 열면 비슷한 지식 문서가 추천됩니다. 배정 → 착수로 전이하면 응답 SLA가 충족 처리됩니다. 우선순위를 바꿀 때는 사유가 필수입니다.</p></li>
+<li><p><b>소통</b>: <b>공개 답변</b>은 요청자에게 메일·알림함으로 가고, <b>내부 메모</b>는 직원에게만 보입니다(요청자 이력·메일에 나가지 않음). 내부 메모에 "지식화"를 표시하면 종료 때 처리 이력 문서에 포함됩니다. 요청자 응답이 필요하면 보류(사유 필수)로 SLA를 멈춥니다.</p></li>
+<li><p><b>해결</b>: 해결 코드, 해결 내용, <b>원인 CI</b>가 모두 있어야 해결로 바뀝니다. 요청자에게 해결 메일이 갑니다.</p></li>
+<li><p><b>확인</b> <span class="scr">내 요청</span>: 요청자가 "해결 확인"으로 종료하거나, 업무 5일 안에 "재오픈"합니다. 응답이 없으면 업무 3일 뒤 자동 종료 안내가 가고 종료됩니다. 종료 후 만족도 조사가 열립니다.</p></li>
+<li><p><b>지식화</b>: P1~P3 인시던트가 종료되면 처리 이력 초안이 지식 공간에 자동으로 생깁니다(민감정보 마스킹, 요청자 개인정보 제외).</p></li>
+</ol>
+<figure class="shot"><a href="img/queue.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/queue.webp" width="1019" height="1000" loading="lazy" alt="처리 큐 (agent1). 개발 시험 데이터"></a><figcaption>처리 큐 (agent1). 개발 시험 데이터</figcaption></figure>
+<p class="note"><b>확인 포인트.</b> 티켓 이력은 해시 체인으로 묶여 있어 DB에서 한 줄이라도 고치면 감사자 화면에서 첫 불일치 위치가 드러납니다. 같은 rowVersion 없이 동시에 고치면 409(다른 사람이 먼저 수정)로 막힙니다.</p>
+</article>
+
+<article class="case" id="c-sr">
+<h3>서비스 요청: DB 접근 권한을 신청하고 결재받기</h3>
+<div class="meta"><span>참여: <span class="who">requester1</span><span class="who">approver1 팀장</span><span class="who">svcowner1 데이터 오너</span><span class="who">secops1 보안</span><span class="who">dba1 이행</span></span><span>설계서 §6</span></div>
+<ol class="steps">
+<li><p><span class="scr">서비스 카탈로그</span> → "DB 접근 권한 신청"을 고르면 항목 정의대로 양식이 그려집니다. 대상 DB, 권한 수준(READ/WRITE/DBA), 사유(5자 이상), 만료일을 넣고 제출합니다. 형식이 틀리면 필드별로 거부됩니다. 화면에는 결재 여부·재인증·목표 시간이 표시되고, 제출하면 요청 상세로 이동합니다.</p>
+<p class="warn">CI를 고르는 필드(<code>x-ci-ref</code>)는 CMDB 조회 권한이 있는 직원만 목록에서 고를 수 있습니다. 일반 사용자는 현재 CI ID를 직접 입력해야 하므로, 운영 전에 사용자용 CI 선택 방식(공개 범위 포함)을 정해야 합니다.</p></li>
+<li><p>결재선이 자동으로 펼쳐집니다: 팀장(요청자의 상급자) → 데이터 오너(대상 DB의 서비스 오너) → 권한 수준이 DBA면 보안 담당. 각 결재자에게 알림이 갑니다.</p></li>
+<li><p><span class="scr">승인함</span>에서 결재자가 신청 내용을 펼쳐 보고 승인·반려(의견)를 고릅니다. 고위험 단계는 최근 로그인을 요구합니다. 결재 기한(2일)이 지나면 결재자의 상급자에게 독촉이 갑니다. 부재 중에는 기간을 정해 결재를 위임할 수 있습니다.</p></li>
+<li><p>모두 승인되면 <b>이행</b> 단계로 넘어가고, 항목 정의의 작업마다 이행 태스크(TSK, 예: "DB 계정 권한 부여")가 담당 그룹(dba) 처리 큐에 생깁니다. 태스크가 모두 해결되면 요청이 자동으로 이행 완료(FULFILLED)가 되어 요청자에게 알리고, 요청자 확인 후 종료됩니다. SLA는 업무시간 16시간입니다.</p></li>
+</ol>
+<div class="shots"><figure class="shot"><a href="img/catalog-request.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/catalog-request.webp" width="1019" height="1100" loading="lazy" alt="신청 직후 요청 상세: 팀장 승인 대기 (requester1)"></a><figcaption>신청 직후 요청 상세: 팀장 승인 대기 (requester1)</figcaption></figure><figure class="shot"><a href="img/approvals-detail.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/approvals-detail.webp" width="1034" height="737" loading="lazy" alt="승인함에서 결재 (approver1)"></a><figcaption>승인함에서 결재 (approver1)</figcaption></figure></div>
+<p class="note">"비밀번호 초기화"처럼 이행 방식이 AUTO인 항목은 본인 재인증 후 결재 없이 바로 이행 완료됩니다. 단, 현재 자동 이행 커넥터는 모의 동작으로 실제 IdP를 호출하지 않고 실행 기록만 남깁니다. "기타 요청"처럼 결재가 없는 항목은 접수 즉시 이행 단계로 들어갑니다.</p>
+</article>
+
+<article class="case" id="c-event">
+<h3>모니터링 이벤트가 인시던트가 되고, 복구 신호로 해소되기까지</h3>
+<div class="meta"><span>참여: <span class="who">감시 도구(수집기)</span><span class="who">agent1</span></span><span>설계서 §10 · 이 PC에서 확인: erp-db-01 → CI-SRV-000001 식별 → INC 자동 발행 → 복구 시 CLEARED</span></div>
+<ol class="steps">
+<li><p>감시 도구가 서명한 이벤트를 gateway로 보냅니다(3-9의 형식). 서명·시각·재전송·크기 검증을 통과하면 202를 받습니다.</p></li>
+<li><p>정규화기가 심각도를 표준화(critical·major·high·error → EXCEPTION, warning·minor·medium → WARNING, info·ok → 정보성)하고 CI 식별 키를 뽑습니다.</p></li>
+<li><p>itsm-core가 같은 출처·CI·check의 이벤트를 하나로 묶고(발생 횟수 증가), 판단합니다:
+<b>인시던트 발행</b> · Warning은 일정 시간 지속될 때만 P4로 발행 · 이미 열린 인시던트에 <b>상관 연결</b>(근본 원인 후보 표시) · 그 CI에 진행 중인 변경이 있으면 <b>예상된 이벤트</b>로 보류 · 짧은 시간에 반복되면 <b>플래핑</b> 표시 · 정보성은 기록만.</p></li>
+<li><p>인시던트의 우선순위는 CI 등급과 영향받는 업무 서비스 수로 정합니다. 업무 서비스가 중단 수준이면 <span class="scr">서비스 상태</span>에 장애 공지가 자동 게시되고 구독자에게 알림이 갑니다.</p></li>
+<li><p><span class="scr">이벤트</span> 콘솔에서 서비스 데스크가 이벤트·발생 횟수·판단·연결 티켓을 보고, 자동 발행되지 않은 이벤트는 "인시던트 생성"으로 직접 올릴 수 있습니다.</p></li>
+<li><p>복구 신호(<code>status: resolved</code>)가 오면 이벤트가 해소되고 인시던트 이력에 <code>EVENT_CLEARED</code>가 남습니다.</p></li>
+<li><p><b>자동 해결</b>: 이벤트로 자동 생성된 인시던트가 ① 아무도 작업(배정·답변·전이)하지 않았고 ② 연결된 이벤트가 모두 해소되었고 ③ 해소 후 조용한 기간(운영 10분) 동안 재발이 없으면 "자동 복구"로 해결됩니다. 사람이 손댄 인시던트는 담당자가 원인을 확인하고 해결합니다. 원인 없이 저절로 복구된 P1·P2는 재발 위험이 있어 문제 관리 검토 대상으로 넘깁니다. 해결 후 다시 발생하면 같은 인시던트가 재오픈됩니다.</p></li>
+</ol>
+<figure class="shot"><a href="img/events.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/events.webp" width="1100" height="799" loading="lazy" alt="이벤트 콘솔: 발생·해소, CI 식별, 판단, 연결 티켓 (agent1). 개발 시험 데이터"></a><figcaption>이벤트 콘솔: 발생·해소, CI 식별, 판단, 연결 티켓 (agent1). 개발 시험 데이터</figcaption></figure>
+</article>
+
+<article class="case" id="c-major">
+<h3>대형 장애(Major Incident) 선언과 상태 공지</h3>
+<div class="meta"><span>참여: <span class="who">incmgr1 인시던트 관리자</span><span class="who">svcowner1</span><span class="who">영향 사용자</span></span><span>설계서 §7.3</span></div>
+<ol class="steps">
+<li><p>인시던트 상세에서 "대형 장애 선언"(사유 필수). 인시던트 관리자 전원, 담당 그룹 팀장, 서비스 오너에게 즉시 알리고 상태 페이지에 장애 공지를 겁니다.</p></li>
+<li><p>정기 업데이트: 현재 상황·영향·다음 업데이트 예정 시각을 남기면 공지가 갱신되고 구독자에게 알림이 갑니다.</p></li>
+<li><p>해결되면 공지가 자동으로 닫히고 "서비스가 복구되었습니다" 알림이 갑니다. 종료 시 PIR(사후 검토) 초안이 지식 공간에 생깁니다. 재발 방지는 문제 티켓으로 이어 갑니다.</p></li>
+</ol>
+</article>
+
+<article class="case" id="c-chg">
+<h3>정상 변경: Oracle 패치를 위험 평가 → 승인 → SOP 체크리스트로 수행</h3>
+<div class="meta"><span>참여: <span class="who">dba2 요청·구현</span><span class="who">chgmgr1 변경 관리자</span><span class="who">svcowner1 서비스 오너</span><span class="who">dba1 이중 확인</span></span><span>설계서 §8, §9.9~9.10</span></div>
+<ol class="steps">
+<li><p><b>RFC 작성</b> <span class="scr">변경</span> → RFC 작성: 유형 정상, 대상 CI(CI-DB-000001), 중단 범위(부분), 원복 방안(수동, 원복 메모), 사전 테스트(전체), 작업 시간, 구현자("내가 구현", 현재 화면은 본인만 지정 가능), 담당 그룹, 그리고 <b>SOP 고정</b>: SOP-DB-0001 검증본과 파라미터(대상, 패치 번호 8자리, 노드 목록). 파라미터는 SOP 정의대로 검사되고, 호스트명 같은 파생 값은 CMDB에서 자동으로 채워집니다. 작업 후 CMDB에 반영할 계획 값(예: <code>patch_level</code>)도 함께 적습니다.</p></li>
+<li><p><b>위험 평가</b>: 8개 요소(대상 CI 등급, 영향 서비스 수, 중단, 원복, 테스트, SOP 표준화, 유사 변경 성공률, 작업 시간대)를 1~3점으로 더해 18점 이상 High, 12점 이상 Medium, 그 밖은 Low. Tier 1 + 전체 중단은 무조건 High, 보안 통제 변경은 최소 Medium입니다. 점수와 근거가 화면에 그대로 보입니다.</p>
+<figure class="shot"><a href="img/rfc-risk.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/rfc-risk.webp" width="1019" height="1300" loading="lazy" alt="RFC 상세의 위험 평가: 8개 요소 12/24 → MEDIUM (dba2)"></a><figcaption>RFC 상세의 위험 평가: 8개 요소 12/24 → MEDIUM (dba2)</figcaption></figure></li>
+<li><p><b>충돌 확인</b>: 같은 CI나 의존 관계에 같은 시간대 변경이 있거나 동결 기간에 걸치면 충돌로 표시됩니다. 변경 관리자가 검토 후 "확인"해야 진행됩니다.</p></li>
+<li><p><b>승인</b> <span class="scr">승인함</span>: Low는 담당 팀장, Medium은 변경 관리자와 영향 서비스 오너, High는 CAB + 보안 담당 + 서비스 오너 전원, 긴급은 ECAB(변경 관리자·서비스 오너·당직 인시던트 관리자)입니다. 요청자·구현자는 승인자가 될 수 없습니다. 승인되면 SCHEDULED가 되고 영향 사용자에게 작업 공지가 갑니다.</p></li>
+<li><p><b>작업 시작</b>: 구현자가 작업 중(IMPLEMENTING)으로 바꾸면 상태 페이지에 "점검 중"이 표시되고, 고정한 SOP 버전과 정의 해시로 <b>SOP 실행</b>이 시작됩니다. 실행 중에는 버전·파라미터·수행자를 바꿀 수 없습니다.</p></li>
+<li><p><b>체크리스트 수행</b>: 사전 조건 확인 → 단계별 결과와 증적 기록. 반복 단계는 노드마다(erp-db-01, erp-db-02) 따로 기록합니다. 이중 확인 단계는 <b>다른 사람</b>(dba1)이 확인해야 다음으로 넘어갑니다. 절차와 다르게 했으면 이탈을 기록하고, 중대 이탈은 실행이 일시정지되어 변경 관리자가 계속·롤백을 결정합니다. 실패하면 지정된 롤백 지점부터 원복합니다.</p></li>
+<li><p><b>완료</b>: 사후 점검 후 실행을 마치고 변경 결과(SUCCESS/FAILED/ROLLED_BACK/PARTIAL)를 남기면 검토(REVIEW)로 넘어갑니다. 성공이면 계획한 CI 값이 CMDB에 반영되고(이력에 RFC 번호), 상태 공지가 닫힙니다.</p></li>
+<li><p><b>사후 검토·종료</b>: 변경 관리자가 사후 검토를 기록하고 종료하면 변경 실행 기록 문서가 지식 공간에 자동으로 만들어집니다. 종료 후 72시간 안에 같은 CI에 인시던트가 나면 "변경 후보"로 연결해 보여 줍니다.</p></li>
+</ol>
+</article>
+
+<article class="case" id="c-std">
+<h3>표준 변경: 카탈로그에서 WAS 재기동 신청</h3>
+<div class="meta"><span>참여: <span class="who">agent1 / resolver</span><span class="who">chgmgr1 (충돌 시)</span></span><span>설계서 §8.1</span></div>
+<ol class="steps">
+<li><p><span class="scr">서비스 카탈로그</span> → "WAS 재기동 (표준 변경)": 대상 WAS(CMDB 선택), 사유, 작업 시작 시각.</p></li>
+<li><p>연결된 템플릿 <code>STD_WAS_RESTART</code>로 표준 변경이 생깁니다. 템플릿의 허용 클래스·환경·시간대·파라미터 범위를 벗어나면 거부되고, SOP 파라미터(호스트명)는 CMDB에서 채워집니다.</p></li>
+<li><p>충돌이 없으면 승인 없이 바로 SCHEDULED. 같은 시간대 다른 변경과 겹치면 SUBMITTED에 머물고, 변경 관리자가 충돌을 확인하면 진행됩니다.</p></li>
+</ol>
+</article>
+
+<article class="case" id="c-deploy">
+<h3>CI/CD 배포를 변경 기록으로 자동 남기기</h3>
+<div class="meta"><span>참여: <span class="who">배포 파이프라인 (itsm-cicd)</span></span><span>설계서 §8.7 · 사람 화면 없음 (API)</span></div>
+<ol class="steps">
+<li><p>파이프라인이 배포 직전에 표준 변경을 요청합니다. 테스트가 통과하지 않았거나(<code>testsPassed=false</code>) 파이프라인 계정이 아니면 거부됩니다.</p></li>
+<li><p>배포가 끝나면 결과를 회신합니다. 성공이면 변경이 종료되고 대상 애플리케이션 인스턴스 CI의 버전이 갱신됩니다.</p></li>
+</ol>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>POST /api/v1/deployments                      (토큰: client_credentials, itsm-cicd)
+{ "templateCode": "STD_APP_DEPLOY", "ciId": "{APPI CI}", "version": "2.14.3",
+  "pipeline": "erp-app", "runId": "8812", "commitSha": "3f9c2e1a", "testsPassed": true, "windowMinutes": 30 }
+
+POST /api/v1/deployments/{changeId}/result    { "outcome": "SUCCESS", "note": "blue/green 전환 완료" }</code></pre></div>
+</article>
+
+<article class="case" id="c-prb">
+<h3>반복 장애를 문제로 묶고 알려진 오류로 게시</h3>
+<div class="meta"><span>참여: <span class="who">probmgr1 문제 관리자</span><span class="who">dba1</span></span><span>설계서 §9.1</span></div>
+<ol class="steps">
+<li><p><span class="scr">문제 관리</span>에서 문제를 만들고 반복된 인시던트들을 연결합니다(재발 KPI의 기준).</p></li>
+<li><p>근본 원인 분석(RCA)과 임시 해결책을 기록합니다. 본문에 비밀번호·토큰 같은 값이 있으면 저장이 거부됩니다.</p></li>
+<li><p>"알려진 오류 게시"를 하면 KE 공간에 문서가 생기고, 이후 같은 CI에서 나는 인시던트가 이 문제에 자동 연결되어 담당자가 임시 해결책을 바로 봅니다.</p></li>
+<li><p>영구 해결은 변경(RFC)으로 처리하고, 효과가 확인되면 문제를 종료합니다.</p></li>
+</ol>
+</article>
+
+<article class="case" id="c-kb">
+<h3>지식 문서 작성 → 검토 → 게시 → 검색·추천</h3>
+<div class="meta"><span>참여: <span class="who">dba1 작성</span><span class="who">kbmgr1 지식 관리자</span><span class="who">agent1 활용</span></span><span>설계서 §9.2~9.8, §9.11</span></div>
+<ol class="steps">
+<li><p><span class="scr">지식(KB)</span> → 공간 선택 → 새 문서. Markdown으로 쓰고 <code>[[문서 제목]]</code>으로 다른 문서를 잇고, 관련 CI·이벤트 규칙을 연결합니다. 저장하면 서버가 안전하게 렌더링합니다(스크립트·<code>javascript:</code> 링크 제거). 저장 전 미리보기는 아직 없습니다. 편집은 버전 확인을 거쳐, 다른 사람이 먼저 고쳤으면 409로 알려 줍니다.</p></li>
+<li><p><b>비밀정보 검사</b>: 통제 공간에서는 <code>password=…</code>, 토큰, 개인키, 접속 문자열의 비밀번호, 클라우드 키가 있으면 저장이 거부되고, 일반 공간에서는 값이 가려진 채 저장되며 보안 담당에게 통보됩니다. 비밀값이 필요한 절차에는 <code>{{secret:경로}}</code> 참조를 씁니다.</p></li>
+<li><p>"검토 요청" → 지식 관리자가 승인하면 게시됩니다. 작성자 본인은 승인할 수 없습니다.</p></li>
+<li><p>모든 수정은 개정 이력으로 남고, 두 개정을 줄 단위로 비교하거나 이전 개정으로 복원할 수 있습니다. 조회만으로는 버전이 바뀌지 않습니다.</p></li>
+<li><p><b>검색</b>: 한국어 형태소(nori) 검색이며, 보이는 결과는 내 공간 권한으로 걸러집니다(일반 사용자에게 운영·SOP 문서 미노출). 티켓 화면에서는 비슷한 문서가 추천되고, 참조한 문서와 "도움이 됨" 피드백이 KPI(지식 재사용률)에 반영됩니다.</p></li>
+<li><p>검증 기한이 지난 문서는 검토 지연 KPI에 잡힙니다. 지식 관리자가 내용을 확인하고 "내용 검증 확인"으로 기한을 갱신합니다. 문서 변경을 구독하면 개정 때 알림이 옵니다.</p></li>
+</ol>
+<figure class="shot"><a href="img/kb-page.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/kb-page.webp" width="1019" height="1113" loading="lazy" alt="지식 문서: 검증 상태·검토 기한, 관련 CI, 역링크, 피드백·구독·검증 (kbmgr1)"></a><figcaption>지식 문서: 검증 상태·검토 기한, 관련 CI, 역링크, 피드백·구독·검증 (kbmgr1)</figcaption></figure>
+</article>
+
+<article class="case" id="c-cmdb">
+<h3>CMDB 품질 관리: 수집 조정, 드리프트, 기준선, 정기 확인</h3>
+<div class="meta"><span>참여: <span class="who">수집 연동 (integration)</span><span class="who">cfgmgr1</span><span class="who">svcowner1</span></span><span>설계서 §4.8~4.10</span></div>
+<ol class="steps">
+<li><p><b>수집 조정</b>: 수집 도구 결과를 <code>/api/v1/cmdb/reconcile</code>로 보냅니다. CI가 하나로 식별되면 비교해 갱신하고, 없으면 <b>수집 대기</b>에 쌓고, 여러 개가 걸리면 중복 검토로 보냅니다.</p></li>
+<li><p><b>드리프트</b>: 통제 CI의 핵심 값이 RFC 없이 바뀌어 수집되면 드리프트로 표시하고 cmdb-admin에 작업(TSK "[드리프트] …")을 만듭니다. 변경 계획 값과 실제 값이 다르면 "[계획 불일치]" 작업이 생깁니다. 무단 변경 KPI가 이 건수를 셉니다.</p></li>
+<li><p><span class="scr">CMDB</span> → 수집 대기: 새로 발견된 장비를 승인(이름·환경·등급·담당 그룹 지정, 출처 DISCOVERY로 등록)하거나 반려합니다.</p></li>
+<li><p>데이터 품질: 완전성(필수 속성), 최신성(7일 내 수집), 관계 커버리지, 고아 CI, 드리프트, 미검증, 90일 지난 정기 확인을 봅니다. 30일 넘게 수집되지 않은 CI는 자동으로 미검증 처리됩니다.</p></li>
+<li><p>기준선: 업무 서비스 단위로 구성(의존 관계 전체)을 찍어 두고, 나중에 추가·삭제된 관계와 바뀐 CI를 비교합니다.</p></li>
+<li><p>정기 확인: 담당 그룹이나 서비스 오너가 CI 상세에서 "정보가 맞음을 확인"을 눌러 확인 일자를 갱신합니다.</p></li>
+</ol>
+<div class="shots"><figure class="shot"><a href="img/cmdb-ci.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/cmdb-ci.webp" width="1019" height="791" loading="lazy" alt="CI 상세: 통제 대상 표시, 속성·관계·변경 이력 탭 (cfgmgr1)"></a><figcaption>CI 상세: 통제 대상 표시, 속성·관계·변경 이력 탭 (cfgmgr1)</figcaption></figure><figure class="shot"><a href="img/cmdb-quality.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/cmdb-quality.webp" width="1034" height="737" loading="lazy" alt="CMDB 데이터 품질: 목표 대비 완전성·최신성·관계 커버리지"></a><figcaption>CMDB 데이터 품질: 목표 대비 완전성·최신성·관계 커버리지</figcaption></figure></div>
+</article>
+
+<article class="case" id="c-audit">
+<h3>감사: 로그 조회, 해시 체인 무결성, WORM 앵커</h3>
+<div class="meta"><span>참여: <span class="who">auditor1 감사</span><span class="who">secops1 보안</span></span><span>설계서 §12.9</span></div>
+<ol class="steps">
+<li><p><span class="scr">감사</span> → 감사 로그: 기간·행위자·행위·결과로 검색합니다. 감사 로그를 본 행위 자체도 감사 로그에 남습니다.</p></li>
+<li><p>무결성: 감사 로그 해시 체인 검증, 최근 티켓들의 이력 체인 검증, 그리고 체인 머리값을 RustFS의 Object Lock 버킷에 기록한 <b>WORM 앵커</b>(S3 versionId 포함)가 체인과 맞는지 보여 줍니다. 앵커는 매시간 자동으로 찍히고, 수동으로도 찍을 수 있습니다.</p></li>
+<li><p>DB 관리자가 이력을 고치거나 지워도 체인 불일치와 앵커 불일치로 드러납니다. 앱 DB 계정은 이력 표에 UPDATE·DELETE 권한 자체가 없습니다.</p></li>
+</ol>
+<figure class="shot"><a href="img/audit-integrity.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/audit-integrity.webp" width="1019" height="1150" loading="lazy" alt="감사 → 무결성 검증: 체인 무결, WORM 고정점(S3 versionId)과 일치 (auditor1)"></a><figcaption>감사 → 무결성 검증: 체인 무결, WORM 고정점(S3 versionId)과 일치 (auditor1)</figcaption></figure>
+</article>
+
+<article class="case" id="c-kpi">
+<h3>KPI 확인과 개선 과제 관리</h3>
+<div class="meta"><span>참여: <span class="who">서비스 오너·관리자</span></span><span>설계서 §15</span></div>
+<ol class="steps">
+<li><p><span class="scr">KPI·개선</span>: 기간(기본 최근 30일)을 고르면 30여 개 KPI가 분야별로 목표와 함께 나옵니다. 예: 평균 응답·해결 시간, 1차 해결률, 재오픈률, SLA 준수율, 변경 성공률, 긴급 변경 비율, 무단 변경 건수, 변경 유발 인시던트, 이벤트 노이즈 감소율, CMDB 완전성·최신성, 문제 재발률, 만족도, 셀프서비스 해결률, 알림 도달률, 지식 재사용률, SOP 적용률·성공률. 계산할 데이터가 없으면 값 대신 사유가 표시됩니다.</p></li>
+<li><p>가용률: 업무 서비스마다 상태 공지의 장애 구간과 그 서비스 P1 인시던트(생성~해결) 구간의 합집합을 장애 시간으로 보고 계산합니다. 계획 점검 시간은 빼지 않고 따로 표시합니다.</p></li>
+<li><p>개선 과제: KPI에서 찾은 문제를 과제로 등록하고(담당자·목표·기한), 진행 상황을 갱신합니다. 과제 소유자나 해당 관리자만 고칠 수 있습니다.</p></li>
+</ol>
+<figure class="shot"><a href="img/reports.webp" target="_blank" rel="noopener" title="원본 크기로 보기"><img src="img/reports.webp" width="1019" height="1150" loading="lazy" alt="KPI·개선: 기간별 지표, 목표, 판정, 근거. 개발 시험 데이터라 값 자체는 의미 없음"></a><figcaption>KPI·개선: 기간별 지표, 목표, 판정, 근거. 개발 시험 데이터라 값 자체는 의미 없음</figcaption></figure>
+</article>
+</div></section>
+
+<!-- ============================================================ 일상 운영 -->
+<section class="band" id="ops"><div class="in">
+<h2>5. 일상 운영: 매일·매주·매월·매년 확인할 것</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>주기</th><th>확인 항목</th><th>어디서</th></tr></thead>
+<tbody>
+<tr><td>매일</td><td>SLA 경고·위반 티켓, 보류가 오래된 티켓, 대기 중인 결재</td><td>처리 큐, 승인함</td></tr>
+<tr><td>매일</td><td>열린 이벤트와 플래핑, 자동 발행되지 않은 예외 이벤트</td><td>이벤트</td></tr>
+<tr><td>매일</td><td>드리프트·계획 불일치 작업(TSK), 수집 대기</td><td>처리 큐(cmdb-admin), CMDB</td></tr>
+<tr><td>매주</td><td>변경 일정과 충돌, 다음 주 동결 기간</td><td>변경 일정</td></tr>
+<tr><td>매주</td><td>지식 검토 대기, 검증 기한 지난 문서, SOP 재검증 기한</td><td>지식(KB), SOP</td></tr>
+<tr><td>매월</td><td>KPI 검토, 개선 과제 갱신, CMDB 품질 지표</td><td>KPI·개선, CMDB</td></tr>
+<tr><td>매월</td><td>감사 무결성 점검(체인·앵커), 접근 거부 추이</td><td>감사</td></tr>
+<tr><td>분기</td><td>CI 정기 확인(90일), 역할 보유자 재검토, 서비스 계정 시크릿 교체</td><td>CMDB, Keycloak</td></tr>
+<tr><td>매년</td><td>다음 해 공휴일 등록, 정기 작업창 재검토</td><td>SQL (3-1, 3-2)</td></tr>
+<tr><td>배포 후</td><td><code>verify-hardening.sh</code>, <code>smoke-e2e.sh</code> 재실행</td><td>infra/scripts</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============================================================ 문제 해결 -->
+<section class="band" id="trouble"><div class="in">
+<h2>6. 문제 해결: 자주 보는 응답 코드의 뜻</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>증상</th><th>뜻</th><th>조치</th></tr></thead>
+<tbody>
+<tr><td>404 (분명히 있는 티켓·문서)</td><td>볼 권한이 없으면 존재 자체를 숨깁니다</td><td>역할·그룹·공간 권한 확인. 정상 동작</td></tr>
+<tr><td>403</td><td>역할상 허용되지 않는 행위 (예: 요청자의 내부 메모)</td><td>역할표 확인</td></tr>
+<tr><td>409</td><td>다른 사람이 먼저 수정했거나(rowVersion), 허용되지 않은 상태 전이</td><td>화면을 새로 고친 뒤 다시 시도</td></tr>
+<tr><td>422 "controlled CI"</td><td>통제 CI 수정·관계 변경에 승인된 RFC가 없음</td><td>대상 CI를 가진 SCHEDULED 이상 RFC 번호 입력</td></tr>
+<tr><td>400 "invalid SOP parameters"</td><td>SOP 파라미터가 정의(형식·범위·필수)에 맞지 않음</td><td>메시지의 필드별 사유 확인</td></tr>
+<tr><td>저장 거부 "비밀정보로 보이는 값"</td><td>통제 문서·RCA에 비밀번호·토큰 등</td><td><code>{{secret:경로}}</code> 참조로 바꾸기</td></tr>
+<tr><td>결재 시 재인증 요구</td><td>고위험 단계는 최근 로그인 필요</td><td>로그아웃 후 다시 로그인</td></tr>
+<tr><td>메일이 안 옴</td><td>알림 서비스 미기동, 수신자가 로그인한 적 없음, 본인이 한 행위(본인에게는 안 보냄)</td><td>notification-service 상태, Mailpit, 티켓 이력의 NOTIFICATION_SENT/FAILED</td></tr>
+<tr><td>이벤트를 보냈는데 401</td><td>서명 불일치, 시각 ±300초 초과, 같은 서명 재전송, 미등록 수집기</td><td>수집기 시계·키·본문 바이트 그대로 서명했는지 확인</td></tr>
+<tr><td>이벤트가 CI에 안 붙음</td><td><code>host</code> 같은 다른 필드명 사용, CMDB hostname 불일치</td><td><code>hostname</code>/<code>ip</code>/<code>ci_id</code> 필드 사용</td></tr>
+<tr><td>포털 로그인 루프</td><td>포트가 15173이 아님 (Keycloak 리다이렉트 불일치)</td><td>Vite strictPort 확인</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============================================================ 제약 -->
+<section class="band" id="limits"><div class="in">
+<h2>7. 현재 제약: 아직 없는 기능과 모의로 동작하는 기능</h2>
+<p>아래는 설계서에는 있으나 이 구성에서 구현되지 않았거나, 실제 외부 시스템 대신 단순화한 부분입니다. 운영 도입 전에 각각 계획이 필요합니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>항목</th><th>현재 상태</th></tr></thead>
+<tbody>
+<tr><td>자동 이행 커넥터 (비밀번호 초기화 등)</td><td>모의 동작: 외부 IdP 호출 없이 실행 기록만 남기고 이행 완료 처리</td></tr>
+<tr><td>메신저·SMS 알림</td><td>메일(Mailpit)과 포털 알림함만. 다른 채널은 미구현</td></tr>
+<tr><td>알림 요약(다이제스트)</td><td>설정 값만 저장, 묶음 발송 미구현</td></tr>
+<tr><td>MFA</td><td>실제 OTP/WebAuthn 미연동. 고위험 결재는 acr·최근 로그인 정책 검사만</td></tr>
+<tr><td>Discovery 에이전트</td><td>수집 도구 없음. 수집 결과를 받는 조정 API만 있음</td></tr>
+<tr><td>ML 기반 추천·상관</td><td>규칙·검색 점수 기반</td></tr>
+<tr><td>지식 문서 동시 편집(CRDT)</td><td>미구현. 낙관적 잠금으로 충돌만 막음</td></tr>
+<tr><td>OPA 정책 엔진, SIEM 전달</td><td>미구현 (권한은 코드·DB 트리거로 판단, 감사 로그는 내부 + WORM 앵커)</td></tr>
+<tr><td>보관(아카이브) 제안</td><td>미구현</td></tr>
+<tr><td>인증 실패(401) 감사</td><td>애플리케이션 로그에만 남고 감사 로그에는 기록 안 됨</td></tr>
+<tr><td>협력사 쓰기</td><td>변경·SOP 실행 쓰기 API가 직원 전용 URL 규칙이라 협력사는 사용 불가</td></tr>
+<tr><td>알려진 오류 문서</td><td>지식 검토 절차 없이 바로 게시</td></tr>
+<tr><td>보안 KPI (MFA 적용률, 취약점 조치 SLA)</td><td>데이터 원천이 없어 값 대신 사유 표시</td></tr>
+<tr><td>관리 화면</td><td>카탈로그 항목, 업무 캘린더·공휴일, 작업창, 보고 라인, 사용자 비활성은 SQL로 관리</td></tr>
+<tr><td>SLA 목표값</td><td>코드 상수 (설정·화면 미제공)</td></tr>
+<tr><td>HR 연동</td><td>없음. 사람 정보는 첫 로그인 때 생성</td></tr>
+<tr><td>첨부 파일·악성코드 검사</td><td>미구현</td></tr>
+<tr><td>카탈로그의 CI 선택 필드</td><td>직원만 CMDB 목록에서 선택. 일반 사용자는 CI ID 직접 입력 (사용자용 CI 조회 범위 결정 필요)</td></tr>
+<tr><td>RFC 구현자 지정</td><td>사람 검색 API가 없어 화면에서는 본인만 지정</td></tr>
+<tr><td>지식 미리보기, 검토 대기 목록</td><td>저장 전 미리보기 없음. 검토 대기는 화면이 공간을 훑어 구성 (전용 API 없음)</td></tr>
+<tr><td>서비스 상태 공지</td><td>대형 장애·이벤트·변경에서 자동 게시만. 수동 게시 화면·API 없음</td></tr>
+<tr><td>화면 자동 시험</td><td>없음. 포털은 역할별 수동 브라우저 시험(7개 시나리오)으로 확인</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============================================================ 부록 -->
+<section class="band" id="ref"><div class="in">
+<h2>부록: 테스트 사용자와 API 묶음</h2>
+<div class="grid2">
+<div>
+<h3>개발용 테스트 사용자</h3>
+<p>비밀번호는 모두 <code>.env</code>의 <code>ITSM_TEST_USER_PASSWORD</code>, 메일은 <code>@example.com</code>(Mailpit은 이 도메인만 받음).</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>사용자</th><th>역할 / 그룹</th></tr></thead>
+<tbody id="users-t"></tbody></table></div>
+</div>
+<div>
+<h3>API 묶음 (itsm-core, <code>/api/v1</code>)</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>영역</th><th>경로</th></tr></thead>
+<tbody id="api-t"></tbody></table></div>
+<p>모든 호출은 <code>Authorization: Bearer &lt;토큰&gt;</code>이며 쿠키는 쓰지 않습니다. 오류는 RFC 9457 Problem Details(<code>title</code>, <code>detail</code>, <code>status</code>)로 옵니다.</p>
+</div>
+</div>
+</div></section>
+
+<footer class="band"><div class="in">
+<p>ITSM 운영 매뉴얼 · 설계서 <code>ITSM_System_Design.md</code> 기준 · 시험 결과(이 PC, 2026-12-20): 단위 테스트 54건 통과, 종단 점검 83/83, 기능 시나리오 156/156, 기본값 통제 점검 68/68, 포털 브라우저 시나리오 7/7. 예시의 번호·버전·호스트명은 개발용 합성 데이터입니다.</p>
+<p><a href="../">솔루션 소개 페이지 (특징·장점)</a></p>
+</div></footer>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const roles = [
+    ['end-user','장애 신고, 서비스 요청, 내 요청 조회, 해결 확인·재오픈, 만족도 응답, 공개 지식 열람','내 요청, 요청 등록, 서비스 카탈로그, 알림함, 서비스 상태'],
+    ['approver','카탈로그 결재(팀장 단계), 결재 위임','승인함'],
+    ['service-desk','접수·배정·상태 전이, 공개 답변·내부 메모, 우선순위 조정, CMDB·이벤트 조회','처리 큐, 이벤트, CMDB 영향도'],
+    ['resolver','담당 그룹 티켓 처리, RFC 작성·구현, SOP 작성, 지식 작성','처리 큐, 변경, SOP, 지식'],
+    ['group-manager','그룹 팀장: SLA 경고·위반 수신, 저위험 변경 승인','승인함'],
+    ['incident-manager','대형 장애 선언·업데이트, ECAB 당직','처리 큐'],
+    ['problem-manager','문제 등록·RCA, 알려진 오류 게시','문제 관리'],
+    ['change-manager','변경 승인, 충돌 확인, 동결 기간, 표준 변경 템플릿·SOP 게시 승인, 사후 검토','변경, 변경 일정, 승인함, SOP'],
+    ['cab-member','High 위험 변경·동결 예외 CAB 승인','승인함'],
+    ['config-manager','CI 등록·수정·관계, 수집 조정, 수집 대기 승인, 기준선','CMDB'],
+    ['knowledge-manager','지식 공간 관리, 검토·게시, 검증','지식(KB)'],
+    ['sop-reviewer','SOP 기술 검토','SOP'],
+    ['service-owner','업무 서비스 소유: 변경·데이터 오너 결재, CI 정기 확인, KPI','승인함, CMDB, KPI·개선'],
+    ['security-officer','보안 결재, 제한 문서·보안 이벤트 열람, 감사·무결성 조회','승인함, 감사'],
+    ['auditor','감사 로그·무결성 조회 (읽기 전용)','감사'],
+    ['itsm-admin','시스템 관리','전체'],
+    ['vendor','협력사: 배정받은 티켓만','내 요청, 처리 큐(배정분)'],
+    ['integration','시스템 연동 계정: 수집 조정 등','API'],
+    ['cicd-pipeline','배포 파이프라인: 표준 변경 기록','API']
+  ];
+  document.getElementById('roles').innerHTML = roles.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+  const users = [
+    ['requester1, requester2','end-user'],['agent1','service-desk'],['dba1','dba, resolver, sop-reviewer'],['dba2','dba, resolver'],
+    ['chgmgr1','change-manager, cab'],['cfgmgr1','config-manager, cmdb-admin'],['kbmgr1','knowledge-manager'],['secops1','security-officer'],
+    ['auditor1','auditor'],['admin1','itsm-admin'],['approver1','approver, group-manager / erp-ops'],['incmgr1','incident-manager'],
+    ['probmgr1','problem-manager'],['svcowner1','service-owner / erp-ops'],['vendor1','vendor']
+  ];
+  document.getElementById('users-t').innerHTML = users.map(u => `<tr><td><code>${esc(u[0])}</code></td><td>${esc(u[1])}</td></tr>`).join('');
+  const apis = [
+    ['티켓','/tickets, /{id}/transitions, /comments, /timeline, /priority, /major, /survey, /watch, /integrity'],
+    ['카탈로그·결재','/catalog/items, /catalog/items/{code}/requests, /me/approvals, /approvals/{id}/decision, /me/delegations'],
+    ['변경','/changes, /{id}/transitions, /conflicts/ack, /impact, /post-review, /changes/calendar, /change-freezes, /change-templates, /deployments'],
+    ['SOP','/sops, /sops/{id}/versions, /sops/versions/{id}/actions, /sops/applicable, /sop-executions/{id}/steps · confirmations · decision · finish · rollback'],
+    ['지식','/kb/spaces, /kb/pages, /{id}/revisions, /diff, /review-requests, /verify, /kb/search, /tickets/{id}/kb-suggestions'],
+    ['문제','/problems, /{id}/incidents, /{id}/known-error, /problems/review-queue'],
+    ['CMDB','/cis, /{id}/relationships, /history, /impact, /attestation, /cmdb/reconcile, /cmdb/staging, /cmdb/quality, /cmdb/baselines'],
+    ['이벤트','/events, /events/{id}, /events/{id}/incident'],
+    ['상태·알림','/status/services, /status/history, /me/notifications, /me/notification-preferences'],
+    ['보고·감사','/reports/kpi, /reports/availability, /improvements, /audit/logs, /audit/integrity, /audit/anchors']
+  ];
+  document.getElementById('api-t').innerHTML = apis.map(a => `<tr><td>${esc(a[0])}</td><td><code>${esc(a[1])}</code></td></tr>`).join('');
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', async () => {
+      const t = b.nextElementSibling?.textContent ?? '';
+      try { await navigator.clipboard.writeText(t); b.textContent = '복사됨'; }
+      catch { b.textContent = '선택해 복사'; }
+      setTimeout(() => { b.textContent = '복사'; }, 1600);
+    });
+  }
+}
+</script>
+</body>
+</html>

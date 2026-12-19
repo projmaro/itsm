@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ITSM 운영지원 시스템 소개</title>
+<meta name="description" content="ITIL 4 기반 IT 서비스 관리(ITSM) 솔루션의 소개 페이지. 이벤트 자동 인시던트, CMDB 중심 판단, 위험 기반 변경과 검증된 SOP 실행, 지식 순환, 해시 체인 감사 같은 특징과 보안 설계, 시험 결과, 도입 절차를 보여 준다. 흰 바탕과 옅은 청회색 띠, 붉은 강조색, 운영 흐름 일러스트가 있는 제품 랜딩 페이지. 제품 소개서, 브로슈어, 홍보 페이지.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#4b5761,#a9b7c0);--red:light-dark(#e3120b,#ff5a4c);--sl:light-dark(#2e6f8e,#86bdd6);--pan:light-dark(#e3ecf0,#172832);--rule:light-dark(#cdd7dc,#2b3d48);--card:light-dark(#fff,#1d313c);--sh:light-dark(#c3d0d7,#081014)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4","Noto Serif KR",Georgia,serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5.2vw,52px);line-height:1.05}
+h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:12px}
+h3{font-size:20px;margin-bottom:6px}
+p,li{max-width:66ch}
+a{color:var(--sl)}
+code{font:14px ui-monospace,Consolas,monospace}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:var(--pan)}
+.in{max-width:1240px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:14px;border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.brand i{display:inline-block;width:22px;height:22px;background:var(--red)}
+.top nav{display:flex;gap:4px;flex-wrap:wrap}
+.top nav a{color:var(--ink);text-decoration:none;padding:10px 10px;font-size:15px;min-height:44px;display:flex;align-items:center}
+.top nav a:hover,.top nav a:focus-visible{color:var(--red)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;margin-bottom:18px}
+.lead{font-size:19px;color:var(--mut);margin:16px 0 22px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;font-weight:700;text-decoration:none;border:2px solid var(--ink);color:var(--ink)}
+.btn.p{background:var(--red);border-color:var(--red);color:#fff}
+.btn:hover,.btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.pic{width:100%;height:auto;display:block}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--ink);margin-top:clamp(24px,4vw,44px)}
+.facts div{padding:14px 14px 4px 0;border-right:1px solid var(--rule)}
+.facts div+div{padding-left:14px}
+.facts div:last-child{border-right:0}
+.facts b{display:block;font-family:"Source Serif 4","Noto Serif KR",serif;font-size:clamp(30px,4vw,44px);line-height:1}
+.facts span{font-size:14.5px;color:var(--mut)}
+@media(max-width:700px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts div:nth-child(2){border-right:0}.facts div:nth-child(3){padding-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--rule)}}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--rule)}
+.feat article{padding:22px 22px 22px 0;border-bottom:1px solid var(--rule)}
+.feat article:nth-child(3n+2),.feat article:nth-child(3n){padding-left:22px;border-left:1px solid var(--rule)}
+@media(max-width:900px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}.feat article{padding-left:0!important;border-left:0!important;padding-right:18px}.feat article:nth-child(2n){padding-left:18px!important;border-left:1px solid var(--rule)!important}}
+@media(max-width:600px){.feat{grid-template-columns:minmax(0,1fr)}.feat article:nth-child(n){padding:18px 0!important;border-left:0!important}}
+.feat h3{font-size:21px}
+.feat p{margin:6px 0 10px;color:var(--mut)}
+.feat ul{margin:0;padding-left:18px;font-size:15px}
+.feat li{margin:3px 0}
+.k{color:var(--red);font-weight:700;font-size:14px;margin-bottom:6px;display:block}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.sec{list-style:none;padding:0;margin:0}
+.sec li{padding:12px 0;border-bottom:1px solid var(--rule);max-width:none}
+.sec b{display:block}
+.sec span{color:var(--mut);font-size:15px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:18px}
+.flow div{padding:14px 12px;border-top:4px solid var(--sl);background:var(--card)}
+.flow div:nth-child(odd){border-top-color:var(--red)}
+.flow b{display:block;font-size:16px;margin-bottom:4px}
+.flow span{font-size:14px;color:var(--mut)}
+@media(max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}}
+.bars{margin-top:12px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) 4.2em minmax(0,1fr);gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--rule)}
+.bar b{font-size:14px;color:#fff;background:var(--sl);text-align:center;padding:1px 0}
+.bar b.part{background:none;color:var(--sl);border:1.5px dashed var(--sl)}
+.bar em{font-style:normal;font-size:14.5px;color:var(--mut)}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr) 4.2em}.bar em{grid-column:1/-1}}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{border-bottom:2px solid var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));counter-reset:s;border-top:3px solid var(--ink)}
+.steps div{counter-increment:s;padding:16px 14px 6px 0;border-right:1px solid var(--rule)}
+.steps div+div{padding-left:14px}
+.steps div:last-child{border-right:0}
+.steps div::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;margin-bottom:8px}
+.steps b{display:block;font-size:18px}
+.steps span{font-size:15px;color:var(--mut)}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}.steps div{border-right:0;padding-left:0!important;border-bottom:1px solid var(--rule)}}
+.small{font-size:14px;color:var(--mut)}
+footer{border-top:1px solid var(--rule)}
+svg text{font-family:Inter,"Noto Sans KR",sans-serif}
+</style>
+</head>
+<body>
+
+<div class="band" style="padding-block:0"><div class="in top">
+<span class="brand"><i aria-hidden="true"></i>ITSM 운영지원 시스템</span>
+<nav aria-label="페이지 안내"><a href="#features">특징</a><a href="#security">보안</a><a href="#proof">검증</a><a href="#itil">ITIL 4</a><a href="#start">도입</a><a href="#next">로드맵</a></nav>
+</div></div>
+
+<header class="band"><div class="in">
+<div class="hero">
+<div>
+<span class="tab">ITIL 4 기반 · 자체 구축형</span>
+<h1>장애 신호부터 변경 작업, 감사까지 하나의 이력으로 이어지는 IT 운영</h1>
+<p class="lead">감시 도구의 이벤트가 인시던트가 되고, CMDB가 영향과 담당자를 정하고, 변경은 검증된 표준 절차(SOP)대로 수행되고, 처리 결과는 지식으로 남습니다. 모든 단계는 위변조를 탐지하는 해시 체인 이력에 기록됩니다.</p>
+<div class="cta"><a class="btn p" href="#features">핵심 특징 보기</a><a class="btn" id="manual-link" href="manual/">운영 매뉴얼</a></div>
+</div>
+<figure style="margin:0">
+<svg class="pic" viewBox="0 0 720 520" role="img" aria-label="운영 흐름: 이벤트 신호가 인시던트가 되고 CMDB, 변경과 SOP, 지식 문서로 이어지며 아래의 해시 체인이 모두를 묶는다">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pan)"/><stop offset="1" stop-color="var(--bg)"/></linearGradient>
+  </defs>
+  <rect x="0" y="0" width="720" height="520" fill="url(#sky)"/>
+  <!-- CMDB 구성도 (먼 층) -->
+  <g opacity=".9">
+    <path d="M470 70L560 40M470 70L560 110M560 110L640 80M560 110L640 150" stroke="var(--sl)" stroke-width="2" fill="none"/>
+    <g fill="var(--card)" stroke="var(--sl)" stroke-width="2">
+      <circle cx="470" cy="70" r="20"/><circle cx="560" cy="40" r="15"/><circle cx="560" cy="110" r="18"/><circle cx="640" cy="80" r="14"/><circle cx="640" cy="150" r="16"/>
+    </g>
+    <g font-size="11.5" fill="var(--ink)" text-anchor="middle"><text x="470" y="74">BS</text><text x="560" y="44">APP</text><text x="560" y="114">DB</text><text x="640" y="84">VM</text><text x="640" y="154">SRV</text></g>
+    <text x="470" y="182" font-size="13" fill="var(--mut)">CMDB: 영향도·담당 그룹·결재선</text>
+  </g>
+  <!-- 감시 신호 -->
+  <path d="M24 120H70L84 86L100 156L116 64L132 128L146 112H190" stroke="var(--red)" stroke-width="3" fill="none" stroke-linejoin="round"/>
+  <text x="24" y="182" font-size="13" fill="var(--mut)">감시 이벤트 (서명 검증)</text>
+  <!-- 인시던트 카드 -->
+  <g transform="translate(36 220)">
+    <rect x="8" y="10" width="250" height="132" fill="var(--sh)"/>
+    <rect width="250" height="132" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>
+    <rect width="250" height="30" fill="var(--red)"/>
+    <text x="14" y="20" font-size="13.5" font-weight="700" fill="#fff">INC-2026-000023 · P1</text>
+    <text x="14" y="56" font-size="15" font-weight="700" fill="var(--ink)">erp-db-01 디스크 I/O 지연</text>
+    <text x="14" y="80" font-size="13" fill="var(--mut)">CI-SRV-000001 · 담당 erp-ops</text>
+    <rect x="14" y="96" width="150" height="8" fill="var(--pan)"/><rect x="14" y="96" width="62" height="8" fill="var(--sl)"/>
+    <text x="172" y="104" font-size="12" fill="var(--mut)">응답 SLA</text>
+    <text x="14" y="124" font-size="12" fill="var(--mut)">자동 발행 · 복구 신호로 해소</text>
+  </g>
+  <!-- 변경 + SOP 카드 -->
+  <g transform="translate(330 232)">
+    <rect x="8" y="10" width="200" height="150" fill="var(--sh)"/>
+    <rect width="200" height="150" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>
+    <rect width="200" height="30" fill="var(--sl)"/>
+    <text x="14" y="20" font-size="13.5" font-weight="700" fill="#fff">CHG · 위험 MEDIUM</text>
+    <text x="14" y="54" font-size="13.5" font-weight="700" fill="var(--ink)">SOP-DB-0001 실행</text>
+    <g font-size="12.5" fill="var(--ink)">
+      <rect x="14" y="66" width="14" height="14" fill="var(--sl)"/><path d="M17 73l3 3 6-7" stroke="#fff" stroke-width="2" fill="none"/><text x="36" y="78">사전 조건 · 백업</text>
+      <rect x="14" y="90" width="14" height="14" fill="var(--sl)"/><path d="M17 97l3 3 6-7" stroke="#fff" stroke-width="2" fill="none"/><text x="36" y="102">노드별 패치 · 증적</text>
+      <rect x="14" y="114" width="14" height="14" fill="none" stroke="var(--red)" stroke-width="2"/><text x="36" y="126">이중 확인 대기</text>
+    </g>
+  </g>
+  <!-- 지식 카드 -->
+  <g transform="translate(566 250)">
+    <rect x="8" y="10" width="130" height="120" fill="var(--sh)"/>
+    <path d="M0 0H104L130 26V120H0Z" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>
+    <path d="M104 0V26H130" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/>
+    <text x="12" y="44" font-size="13.5" font-weight="700" fill="var(--ink)">변경 실행 기록</text>
+    <g fill="var(--rule)"><rect x="12" y="58" width="100" height="6"/><rect x="12" y="72" width="84" height="6"/><rect x="12" y="86" width="96" height="6"/></g>
+    <text x="12" y="110" font-size="12" fill="var(--mut)">지식 자동 생성</text>
+  </g>
+  <!-- 연결 화살표 -->
+  <g stroke="var(--mut)" stroke-width="2" fill="none">
+    <path d="M150 188V214"/><path d="M286 290H328"/><path d="M530 306H564"/><path d="M470 92V226" stroke-dasharray="4 4"/>
+  </g>
+  <!-- 해시 체인 (가까운 층) -->
+  <g transform="translate(24 430)">
+    <path d="M0 40H672" stroke="var(--ink)" stroke-width="2"/>
+    <g id="chain">
+      <rect x="20" y="18" width="92" height="44" fill="var(--ink)"/><rect x="152" y="18" width="92" height="44" fill="var(--ink)"/><rect x="284" y="18" width="92" height="44" fill="var(--ink)"/><rect x="416" y="18" width="92" height="44" fill="var(--ink)"/><rect x="548" y="18" width="92" height="44" fill="var(--red)"/>
+    </g>
+    <g font-size="12" fill="var(--bg)" font-family="ui-monospace,Consolas,monospace"><text x="30" y="45">#1 a3f9…</text><text x="162" y="45">#2 7c01…</text><text x="294" y="45">#3 e58d…</text><text x="426" y="45">#4 19b2…</text><text x="558" y="45" fill="#fff">WORM 앵커</text></g>
+    <text x="0" y="86" font-size="13" fill="var(--mut)">모든 이력이 앞 기록의 해시를 품고, 체인 머리값은 Object Lock 저장소에 보관</text>
+  </g>
+</svg>
+<figcaption class="small">그림 속 번호·호스트명은 개발용 합성 데이터입니다.</figcaption>
+</figure>
+</div>
+<div class="facts" aria-label="이 PC에서 실행한 시험 결과">
+  <div><b>156/156</b><span>기능 시나리오 통과</span></div>
+  <div><b>83/83</b><span>종단 간 점검 통과</span></div>
+  <div><b>68/68</b><span>기본값 통제 점검 통과</span></div>
+  <div><b>0개</b><span>제품 기본 계정·비밀번호·포트</span></div>
+</div>
+</div></header>
+
+<section class="band alt" id="features"><div class="in">
+<h2>운영자가 판단할 일만 남기고, 나머지는 시스템이 이어 줍니다</h2>
+<p>여섯 영역이 같은 데이터(티켓·CMDB·이력)를 공유하므로, 한쪽의 결과가 다른 쪽의 입력이 됩니다.</p>
+<div class="feat">
+<article><span class="k">모니터링·이벤트</span><h3>이벤트를 인시던트로 자동 전환</h3><p>서명된 이벤트만 받고, 중복·상관·플래핑을 걸러 사람이 볼 것만 티켓으로 만듭니다.</p>
+<ul><li>HMAC 서명·시각·재전송 검증, 수집기별 키</li><li>CMDB 식별 → CI 등급과 영향 서비스 수로 우선순위</li><li>진행 중인 변경 대상이면 "예상된 이벤트"로 보류</li><li>복구 신호로 자동 해소, 업무 서비스 중단은 상태 공지</li></ul></article>
+<article><span class="k">서비스 구성 관리</span><h3>CMDB가 판단의 기준</h3><p>영향도 분석, 담당 그룹 배정, 결재선, 이벤트 식별이 모두 CMDB를 따릅니다.</p>
+<ul><li>CI 클래스 28종(구체 22종), 영향 전파를 구분한 관계 유형 12종</li><li>통제 CI(Tier 1·2, 운영) 변경은 승인된 RFC 필수</li><li>수집 조정 → 드리프트 탐지·작업 자동 생성</li><li>완전성·최신성·관계 커버리지 품질 지표, 기준선 비교</li></ul></article>
+<article><span class="k">변경 관리</span><h3>위험에 맞춘 승인, 검증된 절차로 실행</h3><p>8개 요소로 위험을 점수화하고, 위험에 따라 승인자를 정하고, 승인된 SOP 버전 그대로 수행합니다.</p>
+<ul><li>Low 팀장 · Medium 변경 관리자 + 서비스 오너 · High CAB + 보안</li><li>일정·의존 관계·동결 기간 충돌 탐지</li><li>SOP 버전·정의 해시 고정, 단계별 증적, 이중 확인</li><li>성공 시 계획 값이 CMDB에 반영, CI/CD 배포 자동 기록</li></ul></article>
+<article><span class="k">지식 관리</span><h3>처리할수록 쌓이는 지식</h3><p>종료된 인시던트·변경이 지식 초안이 되고, 다음 처리 때 추천으로 돌아옵니다.</p>
+<ul><li>Wiki(Markdown, 문서 간 링크, 개정 비교·복원)</li><li>한국어 형태소 검색, 공간 권한으로 결과 필터</li><li>검토·게시, 검증 기한, 작성자 자기 승인 금지</li><li>비밀번호·토큰·개인키 자동 탐지: 통제 문서는 저장 거부</li></ul></article>
+<article><span class="k">서비스 요청</span><h3>양식과 결재선을 데이터로 정의</h3><p>카탈로그 항목마다 입력 양식·자격·조건부 결재·이행 작업을 정해 두면 화면과 흐름이 따라옵니다.</p>
+<ul><li>JSON Schema 양식, CMDB에서 CI 선택</li><li>팀장 → 데이터 오너 → 조건부 보안 승인</li><li>결재 기한 독촉, 부재 시 위임</li><li>운영 작업은 표준 변경으로 자동 연결</li></ul></article>
+<article><span class="k">측정·개선</span><h3>30여 개 KPI와 개선 과제</h3><p>응답·해결 시간부터 무단 변경, 지식 재사용, SOP 성공률까지 같은 데이터로 계산합니다.</p>
+<ul><li>MTTA·MTTR·1차 해결률·재오픈률·SLA 준수율</li><li>변경 성공률·긴급 변경 비율·변경 유발 장애</li><li>업무 서비스별 가용률</li><li>계산할 수 없는 KPI는 값 대신 사유 표시</li></ul></article>
+</div>
+</div></section>
+
+<section class="band" id="security"><div class="in split">
+<div>
+<h2>외부 침입과 내부 오남용을 모두 가정한 보안 설계</h2>
+<p>권한은 화면이 아니라 서버와 데이터베이스가 판단합니다. 관리자 권한을 가진 사람이 기록을 고쳐도 드러나도록 이력 자체를 사슬로 묶었습니다.</p>
+<p class="small">개발 구성은 Kafka 평문 SASL, Keycloak 개발 모드처럼 운영과 다른 예외를 설계서 §12.15.7에 명시해 두었고, 운영 전환 체크리스트로 관리합니다.</p>
+</div>
+<ul class="sec">
+<li><b>기본값 없는 설치</b><span>모든 계정명·비밀번호를 설치 때 무작위 생성, 제품 기본 포트 미사용, 모든 포트 127.0.0.1 바인딩. 68개 항목을 스크립트로 점검합니다.</span></li>
+<li><b>기본 거부와 존재 숨김</b><span>허용 규칙이 없는 API는 거부, 볼 권한 없는 티켓·문서는 404로 존재 자체를 숨깁니다.</span></li>
+<li><b>직무 분리를 DB가 강제</b><span>요청자·구현자는 승인자가 될 수 없고, SOP 작성자·검토자·승인자는 달라야 합니다. 트리거로 막아 API를 우회해도 통하지 않습니다.</span></li>
+<li><b>위변조 탐지 이력</b><span>티켓 이력과 감사 로그가 해시 체인, 체인 머리값은 Object Lock(WORM) 저장소에 매시간 보관. 앱 DB 계정에는 이력 수정·삭제 권한이 없습니다.</span></li>
+<li><b>최소 권한 연동</b><span>DB는 DDL·DML 계정 분리, Kafka는 서비스 계정별 토픽 ACL, 캐시는 기본 사용자 비활성.</span></li>
+<li><b>짧은 토큰과 재인증</b><span>PKCE 로그인, 액세스 토큰 5분, 고위험 결재는 최근 인증 요구. 감사 로그 조회도 감사됩니다.</span></li>
+</ul>
+</div></section>
+
+<section class="band alt" id="proof"><div class="in">
+<h2>모든 기능을 실제 서비스에 붙여 자동 시험으로 검증했습니다</h2>
+<p>모의 객체가 아니라 PostgreSQL·Kafka·OpenSearch·Keycloak·메일 서버를 모두 띄운 상태에서, 역할별 실제 로그인으로 시나리오를 돌렸습니다(2026-12-20, 개발 PC).</p>
+<div class="flow">
+<div><b>기능 시나리오 156</b><span>CMDB·수집 조정·SOP·정상/표준 변경·배포·동결·문제·지식·KPI·감사·알림</span></div>
+<div><b>종단 간 점검 83</b><span>인증 → 티켓 → Outbox → Kafka → 메일, 해시 체인 변조 탐지, 이벤트 → 인시던트</span></div>
+<div><b>기본값 통제 68</b><span>포트, 기본 계정, 잘못된 비밀번호, Kafka ACL, TLS, 메일 인증</span></div>
+<div><b>단위 테스트 54</b><span>위험 점수, 승인 계획, SOP 규칙, 업무시간 SLA, 비밀정보 탐지, KPI 계산</span></div>
+<div><b>결함 수정 후 재검증</b><span>시험 중 찾은 결함 9건(낙관적 잠금 오탐, SOP 트리거 NULL 우회, 직렬화 오류 등)을 고치고 전 항목 재실행. 포털은 역할별 브라우저 시나리오 7개로 확인</span></div>
+</div>
+</div></section>
+
+<section class="band" id="itil"><div class="in split">
+<div>
+<h2>ITIL 4 프랙티스를 한 시스템에서</h2>
+<p>설계서의 프랙티스별 요구를 구현 범위로 옮겼습니다. "부분"은 핵심 흐름은 동작하고 시험을 통과했지만, 오른쪽에 적은 기능이 다음 단계에 있다는 뜻입니다.</p>
+<p class="small">"부분"의 상세는 아래 로드맵과 운영 매뉴얼 7장에 있습니다.</p>
+</div>
+<div class="bars" id="bars"></div>
+</div></section>
+
+<section class="band alt"><div class="in">
+<h2>검증된 오픈소스 위에 직접 운영하는 구성</h2>
+<div class="tw"><table>
+<thead><tr><th>계층</th><th>구성</th></tr></thead>
+<tbody>
+<tr><td>애플리케이션</td><td>Spring Boot 4.2 · Java 25 (itsm-core, event-gateway, event-normalizer, notification-service)</td></tr>
+<tr><td>포털</td><td>React 19 · TypeScript 7 · Vite 8, OIDC Authorization Code + PKCE</td></tr>
+<tr><td>데이터</td><td>PostgreSQL 18 (해시 체인·직무 분리 트리거), OpenSearch 3.10 + nori, Valkey 9.2</td></tr>
+<tr><td>메시지</td><td>Kafka 4.4 KRaft, SASL + 토픽 ACL, Transactional Outbox, DLQ</td></tr>
+<tr><td>보안</td><td>Keycloak 26.8, OpenBao 2.7, RustFS(S3 Object Lock)</td></tr>
+</tbody></table></div>
+<p class="small">특정 상용 제품에 묶이지 않으며, 모든 구성요소를 사내 서버에 둘 수 있습니다.</p>
+</div></section>
+
+<section class="band" id="start"><div class="in">
+<h2>네 단계로 시작합니다</h2>
+<div class="steps">
+<div><b>설치</b><span>비밀값 생성, 인프라 기동, 기본값 점검, 서비스 기동</span></div>
+<div><b>사용자 등록</b><span>Keycloak에 사람·역할 19종·담당 그룹 등록</span></div>
+<div><b>기본 데이터</b><span>업무 캘린더, CMDB, 카탈로그, SOP, 지식 공간</span></div>
+<div><b>운영</b><span>장애·요청·변경·이벤트 처리, KPI 검토</span></div>
+</div>
+<p style="margin-top:20px"><a class="btn" id="manual-link2" href="manual/">단계별 운영 매뉴얼 열기</a></p>
+</div></section>
+
+<section class="band alt" id="next"><div class="in split">
+<div>
+<h2>지금의 범위와 다음 단계</h2>
+<p>현재 구성은 개발·검증 단계입니다. 아래 항목은 아직 없거나 단순화되어 있으며, 운영 도입 계획에 포함해야 합니다.</p>
+</div>
+<ul class="sec">
+<li><b>알림 채널 확장</b><span>현재 메일·포털 알림함. 메신저·SMS, 요약 발송은 다음 단계</span></li>
+<li><b>실제 MFA 연동</b><span>현재 재인증 정책 검사만. OTP·WebAuthn 연동 예정</span></li>
+<li><b>Discovery 에이전트</b><span>수집 결과를 받는 조정 API는 완료, 수집 도구 연계 필요</span></li>
+<li><b>자동 이행 커넥터</b><span>비밀번호 초기화 등은 실행 기록만 남는 모의 동작</span></li>
+<li><b>정책 엔진·SIEM 전달·관리 화면</b><span>OPA, 감사 로그 SIEM 전달, 카탈로그·캘린더 관리 화면, 문서 동시 편집, ML 추천</span></li>
+</ul>
+</div></section>
+
+<footer class="band"><div class="in">
+<p class="small">ITSM 운영지원 시스템 · ITIL 4 기반 설계서(ITSM_System_Design.md) 기준. 수치는 이 개발 PC에서 2026-12-20에 실행한 자동 시험 결과이며, 운영 환경 성능 수치가 아닙니다.</p>
+</div></footer>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const practices = [
+    ['서비스 데스크', 1, '접수·배정·답변·내부 메모·처리 큐·만족도'],
+    ['인시던트 관리', 1, '우선순위 매트릭스, SLA, 대형 장애·상태 공지, 자동 종료·재오픈'],
+    ['문제 관리', 1, '인시던트 연결, RCA, 알려진 오류 게시 (KB 검토 절차는 생략)'],
+    ['모니터링·이벤트 관리', 1, '서명 수신, 정규화, 중복·상관·플래핑, 자동 해소'],
+    ['변경 관리', 1, '위험 평가, 승인 매트릭스, 충돌·동결, SOP 실행, 사후 검토'],
+    ['지속적 개선', 1, 'KPI 30여 개, 가용률, 개선 과제'],
+    ['서비스 요청 관리', 0, '자동 이행 커넥터가 모의 동작, 카탈로그 관리 화면 없음'],
+    ['서비스 구성 관리', 0, 'Discovery 에이전트 없음 (조정 API는 구현)'],
+    ['지식 관리', 0, '문서 동시 편집·ML 추천 없음'],
+    ['서비스 수준 관리', 0, 'SLA 목표값이 코드 상수, 알림 요약 발송 없음'],
+    ['배포 관리', 0, 'CI/CD 배포 기록·CMDB 버전 갱신만, 릴리스 계획 없음'],
+    ['정보 보안 관리', 0, '실제 MFA·OPA·SIEM 전달 없음, 401 실패는 감사 로그 미기록']
+  ];
+  document.getElementById('bars').innerHTML = practices.map(p =>
+    `<div class="bar"><span>${esc(p[0])}</span><b class="${p[1] ? '' : 'part'}">${p[1] ? '구현' : '부분'}</b><em>${esc(p[2])}</em></div>`).join('');
+}
+</script>
+</body>
+</html>
