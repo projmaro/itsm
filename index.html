@@ -177,9 +177,9 @@ svg text{font-family:Inter,"Noto Sans KR",sans-serif}
 </figure>
 </div>
 <div class="facts" aria-label="이 PC에서 실행한 시험 결과">
-  <div><b>156/156</b><span>기능 시나리오 통과</span></div>
+  <div><b>187/187</b><span>기능 시나리오 통과</span></div>
   <div><b>83/83</b><span>종단 간 점검 통과</span></div>
-  <div><b>68/68</b><span>기본값 통제 점검 통과</span></div>
+  <div><b>71/71</b><span>기본값 통제 점검 통과</span></div>
   <div><b>0개</b><span>제품 기본 계정·비밀번호·포트</span></div>
 </div>
 </div></header>
@@ -210,7 +210,8 @@ svg text{font-family:Inter,"Noto Sans KR",sans-serif}
 <p class="small">개발 구성은 Kafka 평문 SASL, Keycloak 개발 모드처럼 운영과 다른 예외를 설계서 §12.15.7에 명시해 두었고, 운영 전환 체크리스트로 관리합니다.</p>
 </div>
 <ul class="sec">
-<li><b>기본값 없는 설치</b><span>모든 계정명·비밀번호를 설치 때 무작위 생성, 제품 기본 포트 미사용, 모든 포트 127.0.0.1 바인딩. 68개 항목을 스크립트로 점검합니다.</span></li>
+<li><b>기본값 없는 설치</b><span>모든 계정명·비밀번호를 설치 때 무작위 생성, 제품 기본 포트 미사용, 모든 포트 127.0.0.1 바인딩. 71개 항목을 스크립트로 점검합니다.</span></li>
+<li><b>팀 구성도 통제 대상</b><span>팀 소속은 SSO 그룹이 원천이고, 팀장은 자기 팀만 바꿉니다. 본인의 소속·권한은 본인이 바꿀 수 없고, 모든 변경과 거부된 시도가 감사 로그와 당사자 알림으로 남습니다.</span></li>
 <li><b>기본 거부와 존재 숨김</b><span>허용 규칙이 없는 API는 거부, 볼 권한 없는 티켓·문서는 404로 존재 자체를 숨깁니다.</span></li>
 <li><b>직무 분리를 DB가 강제</b><span>요청자·구현자는 승인자가 될 수 없고, SOP 작성자·검토자·승인자는 달라야 합니다. 트리거로 막아 API를 우회해도 통하지 않습니다.</span></li>
 <li><b>위변조 탐지 이력</b><span>티켓 이력과 감사 로그가 해시 체인, 체인 머리값은 Object Lock(WORM) 저장소에 매시간 보관. 앱 DB 계정에는 이력 수정·삭제 권한이 없습니다.</span></li>
@@ -223,11 +224,11 @@ svg text{font-family:Inter,"Noto Sans KR",sans-serif}
 <h2>모든 기능을 실제 서비스에 붙여 자동 시험으로 검증했습니다</h2>
 <p>모의 객체가 아니라 PostgreSQL·Kafka·OpenSearch·Keycloak·메일 서버를 모두 띄운 상태에서, 역할별 실제 로그인으로 시나리오를 돌렸습니다(2026-12-20, 개발 PC).</p>
 <div class="flow">
-<div><b>기능 시나리오 156</b><span>CMDB·수집 조정·SOP·정상/표준 변경·배포·동결·문제·지식·KPI·감사·알림</span></div>
+<div><b>기능 시나리오 187</b><span>CMDB·수집 조정·SOP·정상/표준 변경·배포·동결·문제·지식·KPI·감사·알림·조직 관리</span></div>
 <div><b>종단 간 점검 83</b><span>인증 → 티켓 → Outbox → Kafka → 메일, 해시 체인 변조 탐지, 이벤트 → 인시던트</span></div>
-<div><b>기본값 통제 68</b><span>포트, 기본 계정, 잘못된 비밀번호, Kafka ACL, TLS, 메일 인증</span></div>
-<div><b>단위 테스트 54</b><span>위험 점수, 승인 계획, SOP 규칙, 업무시간 SLA, 비밀정보 탐지, KPI 계산</span></div>
-<div><b>결함 수정 후 재검증</b><span>시험 중 찾은 결함 9건(낙관적 잠금 오탐, SOP 트리거 NULL 우회, 직렬화 오류 등)을 고치고 전 항목 재실행. 포털은 역할별 브라우저 시나리오 7개로 확인</span></div>
+<div><b>기본값 통제 71</b><span>포트, 기본 계정, 잘못된 비밀번호, Kafka ACL, TLS, 메일 인증, 조직 관리 서비스 계정 권한</span></div>
+<div><b>단위 테스트 60</b><span>위험 점수, 승인 계획, SOP 규칙, 업무시간 SLA, 비밀정보 탐지, KPI 계산, 조직 관리 규칙</span></div>
+<div><b>결함 수정 후 재검증</b><span>시험 중 찾은 결함 10건(낙관적 잠금 오탐, SOP 트리거 NULL 우회, 직렬화 오류 등)을 고치고 전 항목 재실행. 포털은 역할별 브라우저 시나리오 8개로 확인</span></div>
 </div>
 </div></section>
 
