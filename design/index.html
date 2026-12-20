@@ -97,11 +97,11 @@ footer .in{max-width:1240px;margin:0 auto}
 </tr>
 <tr>
 <td>버전</td>
-<td>v0.4 (리뷰용 초안 + 구현 현황)</td>
+<td>v0.4.2 (리뷰용 초안 + 구현 현황)</td>
 </tr>
 <tr>
 <td>작성일</td>
-<td>2026-12-19 (v0.4: 2026-12-20)</td>
+<td>2026-12-19 (v0.4~v0.4.2: 2026-12-20)</td>
 </tr>
 <tr>
 <td>상태</td>
@@ -152,6 +152,12 @@ footer .in{max-width:1240px;margin:0 auto}
 <td>v0.4.1</td>
 <td>2026-12-20</td>
 <td>포털 메뉴 이름(장애 신고·서비스 요청), 서비스 카탈로그 관리 화면(§6.1.1), 처리 단계 상자(§11.2.1), 회원가입·이메일 인증(§12.4.1), 워크플로 정의와 관리 화면(§6.4), 장애 처리 단계 게이트(§7.1.1), 단계 작업자 직무 분리(§12.5), API(§13.2), 구현 현황·검증 결과(§19) 갱신</td>
+<td></td>
+</tr>
+<tr>
+<td>v0.4.2</td>
+<td>2026-12-20</td>
+<td>회원가입 이메일의 회사 메일 도메인 제한을 없애고 주소 형식과 끝자리(<code>.com</code>·<code>.co.kr</code>)만 검사(§12.4.1, §19.3 결정 15). 개발 Mailpit 수신 도메인 제한을 없애고, 실제 메일함 전달(SMTP relay)을 선택 설정으로 추가: <code>set-smtp-relay.py</code>, 테스트 도메인 수신자 차단·STARTTLS/TLS 강제, 꺼짐·켜짐 상태별 점검(§12.15)</td>
 <td></td>
 </tr>
 </tbody>
@@ -4388,7 +4394,11 @@ postchecks:
 </tr>
 <tr>
 <td>남용 방지</td>
-<td>IP별 시간당 신청 20회(거절된 신청 포함: 중복 검사로 계정을 알아내는 시도 제한), 이메일별 시간당 메일 6통(메일 폭탄 방지), 허용 메일 도메인(<code>itsm.signup.allowed-email-domains</code>, 개발 <code>example.com</code>)</td>
+<td>IP별 시간당 신청 20회(거절된 신청 포함: 중복 검사로 계정을 알아내는 시도 제한), 이메일별 시간당 메일 6통(메일 폭탄 방지)</td>
+</tr>
+<tr>
+<td>이메일</td>
+<td>주소 형식만 검사: 아이디 64자·전체 254자 이내, 아이디는 점으로 시작·끝나거나 점이 잇달아 올 수 없음(Keycloak 이메일 검사와 같게), 도메인은 라벨 규칙과 2자 이상 최상위 도메인. 끝자리는 <code>.com</code>·<code>.co.kr</code>만 받는다(<code>SignupRules.EMAIL_SUFFIXES</code>, 가입 안내 API가 화면에 알려 줌). <strong>회사 메일 여부(어느 회사 도메인인지)는 보지 않는다.</strong> 소유 확인은 인증번호가 맡는다</td>
 </tr>
 <tr>
 <td>암호</td>
@@ -4420,7 +4430,7 @@ postchecks:
 </tr>
 <tr>
 <td>위험 수용</td>
-<td>중복 검사 결과를 화면에 보이므로 계정명·이메일 존재 여부를 알 수 있다 (요구사항). IP별 한도와 감사로 완화하고, 운영에서 더 막으려면 이메일 중복은 &quot;가입된 주소입니다&quot; 메일을 보내는 방식으로 바꾼다. 봇 차단(CAPTCHA)은 없다</td>
+<td>중복 검사 결과를 화면에 보이므로 계정명·이메일 존재 여부를 알 수 있다 (요구사항). IP별 한도와 감사로 완화하고, 운영에서 더 막으려면 이메일 중복은 &quot;가입된 주소입니다&quot; 메일을 보내는 방식으로 바꾼다. 봇 차단(CAPTCHA)은 없다. 회사 도메인 제한이 없어 <code>.com</code>·<code>.co.kr</code> 사외 메일 주소(포털 메일 등)로도 <code>end-user</code> 계정을 만들 수 있다 (요구사항). <code>end-user</code>는 본인 티켓·공개 카탈로그·공개 지식만 다루고 업무 역할은 관리자가 따로 주므로 영향은 제한적이다. 포털은 사내망에만 노출하는 것을 전제로 하고, 외부에 노출하면 CAPTCHA 또는 관리자 가입 승인을 붙인다</td>
 </tr>
 </tbody>
 </table></div>
@@ -5145,7 +5155,7 @@ postchecks:
 <td>Mailpit 1.35 (개발용 메일)</td>
 <td>웹 UI·API·SMTP <strong>무인증</strong>, root 실행. 포트 8025/1025</td>
 <td>알림 메일(티켓 내용) 열람, 메일 위조</td>
-<td>웹 UI·API 기본 인증(무작위 이름), SMTP 인증 필수(<code>svc_notification</code>), 수신 도메인 <code>@example.com</code>만 허용, Host 헤더 허용목록(DNS rebinding 방지), nobody 사용자로 실행. 포트 18025/11025</td>
+<td>웹 UI·API 기본 인증(무작위 이름), SMTP 인증 필수(<code>svc_notification</code>, 가입 인증 메일 <code>svc_core</code>), 외부 전달(relay) 기본 꺼짐: 메일은 Mailpit 안에만 보관(수신 도메인 제한 없음). 실제 메일함 시험이 필요하면 <code>infra/scripts/set-smtp-relay.py</code>로 켠다 — 받은 메일은 그대로 보관하고 테스트 도메인(<code>example.com/.org/.net/.co.kr</code>와 하위, <code>.test</code>·<code>.invalid</code>·<code>.local</code>) 수신자에게는 전달하지 않음(blocked-recipients), STARTTLS/TLS만, 발신·반송 주소는 relay 계정으로 바꿈. Host 헤더 허용목록(DNS rebinding 방지), nobody 사용자로 실행. 포트 18025/11025</td>
 <td>사용하지 않음 (사내 메일 릴레이 + TLS + SMTP AUTH)</td>
 </tr>
 <tr>
@@ -5528,7 +5538,7 @@ postchecks:
 </tr>
 <tr>
 <td>권한 밖 작업</td>
-<td>Kafka 다른 토픽 쓰기, OpenSearch 다른 인덱스 생성·보안 API 접근, Valkey 다른 키 접두어·FLUSHALL·CONFIG, S3 버킷 생성·권한 밖 버킷 조회·WORM 객체 삭제, PostgreSQL 다른 DB 접속·슈퍼유저 원격 로그인, SMTP 허용 도메인 외 수신</td>
+<td>Kafka 다른 토픽 쓰기, OpenSearch 다른 인덱스 생성·보안 API 접근, Valkey 다른 키 접두어·FLUSHALL·CONFIG, S3 버킷 생성·권한 밖 버킷 조회·WORM 객체 삭제, PostgreSQL 다른 DB 접속·슈퍼유저 원격 로그인, SMTP 외부 전달(꺼져 있으면 꺼짐 확인, 켜져 있으면 테스트 도메인 차단·암호화 확인)</td>
 </tr>
 <tr>
 <td>정상 동작</td>
@@ -5545,7 +5555,7 @@ postchecks:
 </tbody>
 </table></div>
 <ul>
-<li><strong>2026-12-20 개발 환경 재점검 결과: 71개 항목 모두 통과</strong> (v0.4에서 정규화기 계정의 <code>ticket.events</code> 쓰기 거부 항목, 조직 관리 서비스 계정 <code>itsm-org-admin</code>의 로그인 방식·관리 역할 범위·허용 API 3개 항목 추가. 2026-12-19 최초 점검은 67개 항목 통과). 장기 실행 프로세스는 모두 비루트 사용자로 실행된다 (PostgreSQL 999, Kafka·Keycloak·OpenSearch 1000, Valkey 999, RustFS 10001, Mailpit nobody, OpenBao openbao).</li>
+<li><strong>2026-12-20 개발 환경 재점검 결과: 75개 항목 모두 통과</strong> (v0.4.1에서 회원가입 관련 항목 추가, v0.4.2에서 SMTP 수신 도메인 제한 항목을 외부 전달 꺼짐 항목으로 교체. v0.4에서 정규화기 계정의 <code>ticket.events</code> 쓰기 거부 항목, 조직 관리 서비스 계정 <code>itsm-org-admin</code>의 로그인 방식·관리 역할 범위·허용 API 3개 항목 추가. 2026-12-19 최초 점검은 67개 항목 통과). 장기 실행 프로세스는 모두 비루트 사용자로 실행된다 (PostgreSQL 999, Kafka·Keycloak·OpenSearch 1000, Valkey 999, RustFS 10001, Mailpit nobody, OpenBao openbao).</li>
 <li>운영 환경은 같은 항목을 배포 파이프라인(STG)과 분기별 정기 점검에 넣고, 외부 모의해킹 범위에도 포함한다 (§12.11).</li>
 </ul>
 <h4 id="12157-개발-환경-예외-위험-수용">12.15.7 개발 환경 예외 (위험 수용)</h4>
@@ -5588,6 +5598,12 @@ postchecks:
 <td>사내 PKI 미연동</td>
 <td>CA 키는 컨테이너 볼륨 안에만 보관</td>
 <td>사내 PKI 인증서로 대체</td>
+</tr>
+<tr>
+<td>Mailpit 외부 전달(SMTP relay) 계정</td>
+<td>개발 PC에서 실제 메일함으로 가입 인증 메일 시험 (선택)</td>
+<td>앱 비밀번호(계정 비밀번호 아님)를 숨김 입력으로 받아 <code>.env</code>(git 제외)에만 저장, 테스트 도메인 수신자 차단, STARTTLS/TLS, 컨테이너 환경 변수는 Docker 관리 권한자만 조회</td>
+<td>금지 (사내 메일 릴레이, 비밀 금고)</td>
 </tr>
 <tr>
 <td>일회성 초기화 컨테이너(aws-cli)의 root 사용자</td>
@@ -5700,7 +5716,7 @@ postchecks:
 <tr>
 <td>회원가입</td>
 <td><code>GET /api/v1/signup/policy</code></td>
-<td>허용 도메인·암호 길이·인증번호 규칙 (로그인 없이, §12.4.1)</td>
+<td>이메일 끝자리·암호 길이·인증번호 규칙 (로그인 없이, §12.4.1)</td>
 </tr>
 <tr>
 <td></td>
@@ -6747,7 +6763,7 @@ postchecks:
 </tr>
 <tr>
 <td>회원가입</td>
-<td>CAPTCHA 없음, 암호 찾기·재설정 없음. 신청 단계의 중복 응답으로 계정명·이메일 존재를 알 수 있다 (IP별 한도로 완화, 운영은 회사 도메인 제한·HR 원천 권장). 표시 이름은 &quot;이름 성&quot; 순서</td>
+<td>CAPTCHA 없음, 암호 찾기·재설정 없음. 신청 단계의 중복 응답으로 계정명·이메일 존재를 알 수 있다 (IP별 한도로 완화). 회사 도메인 제한이 없어 <code>.com</code>·<code>.co.kr</code> 사외 메일로도 <code>end-user</code> 가입 가능 (외부 노출 시 CAPTCHA·가입 승인 필요). 개발 PC의 인증 메일은 기본으로 Mailpit에만 도착하고, 외부 전달(<code>set-smtp-relay.py</code>)을 켜면 실제 메일함에도 간다(같은 계정 하나로 발송, 서비스별 일일 발송 한도). 표시 이름은 &quot;이름 성&quot; 순서</td>
 </tr>
 <tr>
 <td>HR 연동</td>
@@ -6795,6 +6811,7 @@ postchecks:
 <li><strong>양식 항목 순서는 <code>x-order</code>.</strong> PostgreSQL <code>jsonb</code>는 키 순서를 보존하지 않아 관리 화면에서 정한 순서가 신청 화면에서 섞였다. 양식에 <code>x-order</code> 배열을 두고 편집기·신청 화면·검증이 같이 쓴다.</li>
 <li><strong>워크플로는 데이터, 티켓에는 사본 (§6.4).</strong> 카탈로그 항목별 승인 정책·이행 설정(V15까지)을 워크플로 정의로 옮겼다(V16이 기존 항목을 <code>SR_&lt;코드&gt;</code> 워크플로로 변환). 티켓이 생길 때 정의를 복사하므로 관리자가 바꿔도 진행 중 티켓의 규칙이 바뀌지 않는다.</li>
 <li><strong>장애 게이트는 기존 사용감을 지킨다 (§7.1.1).</strong> 완료 조건이 없는 단계는 상태 변경과 함께 끝나므로 기본 정의에서는 이전과 같은 버튼 흐름이다. 시스템 전이(연쇄 해결·자동 종료)는 게이트로 막지 않고 생략으로 기록한다 (자동 처리가 멈추지 않게). 승인 구간의 반려는 요청 반려, 작업 뒤 승인의 반려는 그 단계 재작업이다.</li>
+<li><strong>가입 이메일은 형식과 끝자리만 본다 (§12.4.1).</strong> 처음에는 회사 메일 도메인 허용 목록(<code>itsm.signup.allowed-email-domains</code>)을 두었으나, 요구에 따라 없애고 끝자리 <code>.com</code>·<code>.co.kr</code>만 받도록 바꿨다. 주소가 실제로 본인 것인지는 6자리 인증번호가 확인하므로 형식 검사는 Keycloak이 계정 생성 때 거절할 주소를 미리 걸러 내는 데 맞춘다. 개발 Mailpit의 수신 도메인 제한도 함께 없앴다. 실제 메일함으로 받아 보려면 Mailpit의 외부 전달을 켜되, 앱이 아닌 Mailpit 한 곳에서 테스트 도메인 수신자를 차단해 시드·자동 시험 메일이 밖으로 나가지 않게 했고, 기본값 통제 점검이 꺼짐·켜짐 상태를 각각 확인한다.</li>
 </ol>
 <h3 id="194-검증-결과-2026-12-20-개발-pc">19.4 검증 결과 (2026-12-20, 개발 PC)</h3>
 <div class="tw"><table>
@@ -6813,8 +6830,8 @@ postchecks:
 </tr>
 <tr>
 <td>기능 시나리오 (<code>e2e-features.py</code>)</td>
-<td>288/288</td>
-<td>CMDB·수집 조정·SOP 수명주기·정상/표준 변경·배포·동결·문제·지식·KPI·감사·알림, 조직 관리 33항목, CMDB 탐색기 14항목, 카탈로그 관리 23항목(권한·검증·워크플로 참조·조건부 승인 생략·버전 충돌·사용 중지·시스템 항목 보호·분류), 회원가입(중복·복잡도·인증번호·잠금·재발송·end-user 로그인), 워크플로 42항목(관리 권한·검증·장애 게이트·체크리스트·메모·승인·반려 재작업·재오픈·되돌림·직무 분리·우선순위 조건 생략·정의 고정·SR 순차 태스크·태스크 취소 시 직접 완료·DB 권한 수동 확인 단계·삭제 규칙·감사)</td>
+<td>289/289</td>
+<td>CMDB·수집 조정·SOP 수명주기·정상/표준 변경·배포·동결·문제·지식·KPI·감사·알림, 조직 관리 33항목, CMDB 탐색기 14항목, 카탈로그 관리 23항목(권한·검증·워크플로 참조·조건부 승인 생략·버전 충돌·사용 중지·시스템 항목 보호·분류), 회원가입(중복·복잡도·이메일 형식·끝자리 .com/.co.kr·다른 도메인 수신·인증번호·잠금·재발송·end-user 로그인), 워크플로 42항목(관리 권한·검증·장애 게이트·체크리스트·메모·승인·반려 재작업·재오픈·되돌림·직무 분리·우선순위 조건 생략·정의 고정·SR 순차 태스크·태스크 취소 시 직접 완료·DB 권한 수동 확인 단계·삭제 규칙·감사)</td>
 </tr>
 <tr>
 <td>종단 간 점검 (<code>smoke-e2e.sh</code>)</td>
