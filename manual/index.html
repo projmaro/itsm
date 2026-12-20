@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ITSM 운영 매뉴얼</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23e3120b%27/%3E%3C/svg%3E">
 <meta name="description" content="ITIL 4 기반 IT 서비스 관리(ITSM) 시스템의 설치·운영 매뉴얼. 개발 PC 초기 셋업, Keycloak 사용자 등록과 역할 부여, CMDB·서비스 카탈로그·SOP 같은 기본 데이터 작성, 장애·요청·변경·이벤트·지식·감사 사용 사례를 단계별로 설명한다. 흰 바탕에 붉은 탭과 규칙선으로 나눈 문서형 페이지로, 명령 복사 버튼과 역할표가 있다. 관리자 가이드, 운영 핸드북, 사용자 설명서.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +16,7 @@
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Source Serif 4","Noto Serif KR",Georgia,serif;font-weight:700;line-height:1.12;margin:0}
+h1,h2,h3{font-family:"Source Serif 4","Noto Serif KR",Georgia,serif;font-weight:700;line-height:1.12;margin:0;word-break:keep-all;overflow-wrap:anywhere}
 h1{font-size:clamp(34px,5vw,52px);line-height:1.05}
 h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:10px}
 h3{font-size:21px;margin:30px 0 8px}
@@ -738,7 +739,7 @@ POST /api/v1/deployments/{changeId}/result    { "outcome": "SUCCESS", "note": "b
 
 <footer class="band"><div class="in">
 <p>ITSM 운영 매뉴얼 · 설계서 <code>ITSM_System_Design.md</code> 기준 · 시험 결과(이 PC, 2026-12-20): 단위 테스트 54건 통과, 종단 점검 83/83, 기능 시나리오 156/156, 기본값 통제 점검 68/68, 포털 브라우저 시나리오 7/7. 예시의 번호·버전·호스트명은 개발용 합성 데이터입니다.</p>
-<p><a href="../">솔루션 소개 페이지 (특징·장점)</a></p>
+<p><a href="../">솔루션 소개 페이지 (특징·장점)</a> · <a href="../design/">설계서 전문 (v0.4)</a></p>
 </div></footer>
 
 <script>
