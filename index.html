@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ITSM 운영지원 시스템 소개</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23e3120b%27/%3E%3C/svg%3E">
-<meta name="description" content="ITIL 4 기반 IT 서비스 관리(ITSM) 솔루션의 소개 페이지. 이벤트 자동 인시던트, CMDB 중심 판단, 위험 기반 변경과 검증된 SOP 실행, 지식 순환, 해시 체인 감사 같은 특징과 보안 설계, 시험 결과, 도입 절차를 보여 준다. 흰 바탕과 옅은 청회색 띠, 붉은 강조색, 운영 흐름 일러스트가 있는 제품 랜딩 페이지. 제품 소개서, 브로슈어, 홍보 페이지.">
+<meta name="description" content="ITIL 4 기반 IT 서비스 관리(ITSM) 솔루션의 소개 페이지. 이벤트 자동 인시던트, CMDB 중심 판단, 위험 기반 변경과 검증된 SOP 실행, 관리 화면에서 정하는 장애·요청 처리 워크플로, 지식 순환, 해시 체인 감사 같은 특징과 보안 설계, 시험 결과, 도입 절차를 보여 준다. 흰 바탕과 옅은 청회색 띠, 붉은 강조색, 운영 흐름 일러스트가 있는 제품 랜딩 페이지. 제품 소개서, 브로슈어, 홍보 페이지.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -177,9 +177,9 @@ svg text{font-family:Inter,"Noto Sans KR",sans-serif}
 </figure>
 </div>
 <div class="facts" aria-label="이 PC에서 실행한 시험 결과">
-  <div><b>187/187</b><span>기능 시나리오 통과</span></div>
-  <div><b>83/83</b><span>종단 간 점검 통과</span></div>
-  <div><b>71/71</b><span>기본값 통제 점검 통과</span></div>
+  <div><b>288/288</b><span>기능 시나리오 통과</span></div>
+  <div><b>85/85</b><span>종단 간 점검 통과</span></div>
+  <div><b>75/75</b><span>기본값 통제 점검 통과</span></div>
   <div><b>0개</b><span>제품 기본 계정·비밀번호·포트</span></div>
 </div>
 </div></header>
@@ -191,13 +191,13 @@ svg text{font-family:Inter,"Noto Sans KR",sans-serif}
 <article><span class="k">모니터링·이벤트</span><h3>이벤트를 인시던트로 자동 전환</h3><p>서명된 이벤트만 받고, 중복·상관·플래핑을 걸러 사람이 볼 것만 티켓으로 만듭니다.</p>
 <ul><li>HMAC 서명·시각·재전송 검증, 수집기별 키</li><li>CMDB 식별 → CI 등급과 영향 서비스 수로 우선순위</li><li>진행 중인 변경 대상이면 "예상된 이벤트"로 보류</li><li>복구 신호로 자동 해소, 업무 서비스 중단은 상태 공지</li></ul></article>
 <article><span class="k">서비스 구성 관리</span><h3>CMDB가 판단의 기준</h3><p>영향도 분석, 담당 그룹 배정, 결재선, 이벤트 식별이 모두 CMDB를 따릅니다.</p>
-<ul><li>CI 클래스 28종(구체 22종), 영향 전파를 구분한 관계 유형 12종</li><li>통제 CI(Tier 1·2, 운영) 변경은 승인된 RFC 필수</li><li>수집 조정 → 드리프트 탐지·작업 자동 생성</li><li>완전성·최신성·관계 커버리지 품질 지표, 기준선 비교</li></ul></article>
+<ul><li>CI 클래스 28종(구체 22종), 영향 전파를 구분한 관계 유형 12종</li><li>유형별 탐색기와 연관 CI 토폴로지, + 로 한 단계씩 펼치기</li><li>통제 CI(Tier 1·2, 운영) 변경은 승인된 RFC 필수</li><li>수집 조정 → 드리프트 탐지·작업 자동 생성</li><li>완전성·최신성·관계 커버리지 품질 지표, 기준선 비교</li></ul></article>
 <article><span class="k">변경 관리</span><h3>위험에 맞춘 승인, 검증된 절차로 실행</h3><p>8개 요소로 위험을 점수화하고, 위험에 따라 승인자를 정하고, 승인된 SOP 버전 그대로 수행합니다.</p>
 <ul><li>Low 팀장 · Medium 변경 관리자 + 서비스 오너 · High CAB + 보안</li><li>일정·의존 관계·동결 기간 충돌 탐지</li><li>SOP 버전·정의 해시 고정, 단계별 증적, 이중 확인</li><li>성공 시 계획 값이 CMDB에 반영, CI/CD 배포 자동 기록</li></ul></article>
 <article><span class="k">지식 관리</span><h3>처리할수록 쌓이는 지식</h3><p>종료된 인시던트·변경이 지식 초안이 되고, 다음 처리 때 추천으로 돌아옵니다.</p>
 <ul><li>Wiki(Markdown, 문서 간 링크, 개정 비교·복원)</li><li>한국어 형태소 검색, 공간 권한으로 결과 필터</li><li>검토·게시, 검증 기한, 작성자 자기 승인 금지</li><li>비밀번호·토큰·개인키 자동 탐지: 통제 문서는 저장 거부</li></ul></article>
-<article><span class="k">서비스 요청</span><h3>양식과 결재선을 데이터로 정의</h3><p>카탈로그 항목마다 입력 양식·자격·조건부 결재·이행 작업을 정해 두면 화면과 흐름이 따라옵니다.</p>
-<ul><li>JSON Schema 양식, CMDB에서 CI 선택</li><li>팀장 → 데이터 오너 → 조건부 보안 승인</li><li>결재 기한 독촉, 부재 시 위임</li><li>운영 작업은 표준 변경으로 자동 연결</li></ul></article>
+<article><span class="k">서비스 요청·워크플로</span><h3>양식과 처리 단계를 화면에서 정의</h3><p>관리자가 카탈로그 항목의 양식과, 장애·요청이 밟을 단계(담당·체크리스트·처리 메모·승인)를 포털에서 정하면 티켓이 그 순서대로만 진행됩니다.</p>
+<ul><li>JSON Schema 양식 편집기, CMDB에서 CI 선택</li><li>팀장 → 데이터 오너 → 조건부 보안 승인, 태스크는 차례가 되면 생성</li><li>장애도 단계를 마쳐야 다음 상태로 (우선순위별 승인 게이트)</li><li>정의는 버전 관리, 진행 중인 티켓은 접수 때 단계 유지</li></ul></article>
 <article><span class="k">측정·개선</span><h3>30여 개 KPI와 개선 과제</h3><p>응답·해결 시간부터 무단 변경, 지식 재사용, SOP 성공률까지 같은 데이터로 계산합니다.</p>
 <ul><li>MTTA·MTTR·1차 해결률·재오픈률·SLA 준수율</li><li>변경 성공률·긴급 변경 비율·변경 유발 장애</li><li>업무 서비스별 가용률</li><li>계산할 수 없는 KPI는 값 대신 사유 표시</li></ul></article>
 </div>
@@ -210,10 +210,11 @@ svg text{font-family:Inter,"Noto Sans KR",sans-serif}
 <p class="small">개발 구성은 Kafka 평문 SASL, Keycloak 개발 모드처럼 운영과 다른 예외를 설계서 §12.15.7에 명시해 두었고, 운영 전환 체크리스트로 관리합니다.</p>
 </div>
 <ul class="sec">
-<li><b>기본값 없는 설치</b><span>모든 계정명·비밀번호를 설치 때 무작위 생성, 제품 기본 포트 미사용, 모든 포트 127.0.0.1 바인딩. 71개 항목을 스크립트로 점검합니다.</span></li>
+<li><b>기본값 없는 설치</b><span>모든 계정명·비밀번호를 설치 때 무작위 생성, 제품 기본 포트 미사용, 모든 포트 127.0.0.1 바인딩. 75개 항목을 스크립트로 점검합니다.</span></li>
 <li><b>팀 구성도 통제 대상</b><span>팀 소속은 SSO 그룹이 원천이고, 팀장은 자기 팀만 바꿉니다. 본인의 소속·권한은 본인이 바꿀 수 없고, 모든 변경과 거부된 시도가 감사 로그와 당사자 알림으로 남습니다.</span></li>
 <li><b>기본 거부와 존재 숨김</b><span>허용 규칙이 없는 API는 거부, 볼 권한 없는 티켓·문서는 404로 존재 자체를 숨깁니다.</span></li>
-<li><b>직무 분리를 DB가 강제</b><span>요청자·구현자는 승인자가 될 수 없고, SOP 작성자·검토자·승인자는 달라야 합니다. 트리거로 막아 API를 우회해도 통하지 않습니다.</span></li>
+<li><b>직무 분리를 DB가 강제</b><span>요청자·구현자는 승인자가 될 수 없고, SOP 작성자·검토자·승인자는 달라야 합니다. 트리거로 막아 API를 우회해도 통하지 않습니다. 워크플로 단계를 처리한 사람도 그 단계를 승인할 수 없습니다.</span></li>
+<li><b>가입은 인증 뒤 최소 권한</b><span>이메일로 보낸 6자리 인증번호(해시로만 저장, 5회 틀리면 잠금)를 확인해야 계정이 생기고, 첫 역할은 일반 사용자 하나입니다.</span></li>
 <li><b>위변조 탐지 이력</b><span>티켓 이력과 감사 로그가 해시 체인, 체인 머리값은 Object Lock(WORM) 저장소에 매시간 보관. 앱 DB 계정에는 이력 수정·삭제 권한이 없습니다.</span></li>
 <li><b>최소 권한 연동</b><span>DB는 DDL·DML 계정 분리, Kafka는 서비스 계정별 토픽 ACL, 캐시는 기본 사용자 비활성.</span></li>
 <li><b>짧은 토큰과 재인증</b><span>PKCE 로그인, 액세스 토큰 5분, 고위험 결재는 최근 인증 요구. 감사 로그 조회도 감사됩니다.</span></li>
@@ -224,11 +225,11 @@ svg text{font-family:Inter,"Noto Sans KR",sans-serif}
 <h2>모든 기능을 실제 서비스에 붙여 자동 시험으로 검증했습니다</h2>
 <p>모의 객체가 아니라 PostgreSQL·Kafka·OpenSearch·Keycloak·메일 서버를 모두 띄운 상태에서, 역할별 실제 로그인으로 시나리오를 돌렸습니다(2026-12-20, 개발 PC).</p>
 <div class="flow">
-<div><b>기능 시나리오 187</b><span>CMDB·수집 조정·SOP·정상/표준 변경·배포·동결·문제·지식·KPI·감사·알림·조직 관리</span></div>
-<div><b>종단 간 점검 83</b><span>인증 → 티켓 → Outbox → Kafka → 메일, 해시 체인 변조 탐지, 이벤트 → 인시던트</span></div>
-<div><b>기본값 통제 71</b><span>포트, 기본 계정, 잘못된 비밀번호, Kafka ACL, TLS, 메일 인증, 조직 관리 서비스 계정 권한</span></div>
-<div><b>단위 테스트 60</b><span>위험 점수, 승인 계획, SOP 규칙, 업무시간 SLA, 비밀정보 탐지, KPI 계산, 조직 관리 규칙</span></div>
-<div><b>결함 수정 후 재검증</b><span>시험 중 찾은 결함 10건(낙관적 잠금 오탐, SOP 트리거 NULL 우회, 직렬화 오류 등)을 고치고 전 항목 재실행. 포털은 역할별 브라우저 시나리오 8개로 확인</span></div>
+<div><b>기능 시나리오 288</b><span>CMDB·CMDB 탐색기·수집 조정·SOP·정상/표준 변경·배포·동결·문제·지식·KPI·감사·알림·조직 관리·카탈로그 관리·회원가입·워크플로(단계 게이트·승인·반려·직무 분리)</span></div>
+<div><b>종단 간 점검 85</b><span>인증 → 티켓 → Outbox → Kafka → 메일, 해시 체인 변조 탐지, 이벤트 → 인시던트, 회원가입 공개 API</span></div>
+<div><b>기본값 통제 75</b><span>포트, 기본 계정, 잘못된 비밀번호, Kafka ACL, TLS, 메일 인증, 조직 관리 서비스 계정 권한, 가입 메일 계정</span></div>
+<div><b>단위 테스트 76 + 35</b><span>위험 점수, SOP 규칙, 업무시간 SLA, 비밀정보 탐지, KPI 계산, 조직 관리·워크플로·가입 규칙. 포털 계산 함수 35건</span></div>
+<div><b>결함 수정 후 재검증</b><span>시험 중 찾은 결함 19건(낙관적 잠금 오탐, SOP 트리거 NULL 우회, 가입자 기본 역할 등)을 고치고 전 항목 재실행. 포털은 역할별 브라우저 시나리오 13개로 확인</span></div>
 </div>
 </div></section>
 
@@ -276,7 +277,8 @@ svg text{font-family:Inter,"Noto Sans KR",sans-serif}
 <li><b>실제 MFA 연동</b><span>현재 재인증 정책 검사만. OTP·WebAuthn 연동 예정</span></li>
 <li><b>Discovery 에이전트</b><span>수집 결과를 받는 조정 API는 완료, 수집 도구 연계 필요</span></li>
 <li><b>자동 이행 커넥터</b><span>비밀번호 초기화 등은 실행 기록만 남는 모의 동작</span></li>
-<li><b>정책 엔진·SIEM 전달·관리 화면</b><span>OPA, 감사 로그 SIEM 전달, 카탈로그·캘린더 관리 화면, 문서 동시 편집, ML 추천</span></li>
+<li><b>단계 담당 알림</b><span>워크플로 단계 차례·목표 시간 초과를 담당 팀·역할에 알리기 (현재 화면 표시와 티켓 담당 그룹 알림만)</span></li>
+<li><b>정책 엔진·SIEM 전달·관리 화면</b><span>OPA, 감사 로그 SIEM 전달, 업무 캘린더·SLA 관리 화면, 문서 동시 편집, ML 추천</span></li>
 </ul>
 </div></section>
 
@@ -289,12 +291,12 @@ svg text{font-family:Inter,"Noto Sans KR",sans-serif}
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const practices = [
     ['서비스 데스크', 1, '접수·배정·답변·내부 메모·처리 큐·만족도'],
-    ['인시던트 관리', 1, '우선순위 매트릭스, SLA, 대형 장애·상태 공지, 자동 종료·재오픈'],
+    ['인시던트 관리', 1, '우선순위 매트릭스, SLA, 관리자가 정한 처리 단계 게이트, 대형 장애·상태 공지, 자동 종료·재오픈'],
     ['문제 관리', 1, '인시던트 연결, RCA, 알려진 오류 게시 (KB 검토 절차는 생략)'],
     ['모니터링·이벤트 관리', 1, '서명 수신, 정규화, 중복·상관·플래핑, 자동 해소'],
     ['변경 관리', 1, '위험 평가, 승인 매트릭스, 충돌·동결, SOP 실행, 사후 검토'],
     ['지속적 개선', 1, 'KPI 30여 개, 가용률, 개선 과제'],
-    ['서비스 요청 관리', 0, '자동 이행 커넥터가 모의 동작, 카탈로그 관리 화면 없음'],
+    ['서비스 요청 관리', 0, '카탈로그·처리 워크플로는 관리 화면. 자동 이행 커넥터가 모의 동작'],
     ['서비스 구성 관리', 0, 'Discovery 에이전트 없음 (조정 API는 구현)'],
     ['지식 관리', 0, '문서 동시 편집·ML 추천 없음'],
     ['서비스 수준 관리', 0, 'SLA 목표값이 코드 상수, 알림 요약 발송 없음'],

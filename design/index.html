@@ -148,6 +148,12 @@ footer .in{max-width:1240px;margin:0 auto}
 <td>개발 환경 구현 현황과 검증 결과(§19) 신설: 구현 범위·미구현/모의 항목, 구현 중 확정한 설계 결정(이벤트 정규화 분리, SOP 실행 불변성, 낙관적 잠금 보정, 비밀정보 탐지 확대, WORM 앵커, 알림 결과 회신), 시험 중 발견·수정한 결함. §12.15.4 계정(정규화기 Kafka 계정·ACL), §12.15.6 점검 결과(68항목) 갱신</td>
 <td></td>
 </tr>
+<tr>
+<td>v0.4.1</td>
+<td>2026-12-20</td>
+<td>포털 메뉴 이름(장애 신고·서비스 요청), 서비스 카탈로그 관리 화면(§6.1.1), 처리 단계 상자(§11.2.1), 회원가입·이메일 인증(§12.4.1), 워크플로 정의와 관리 화면(§6.4), 장애 처리 단계 게이트(§7.1.1), 단계 작업자 직무 분리(§12.5), API(§13.2), 구현 현황·검증 결과(§19) 갱신</td>
+<td></td>
+</tr>
 </tbody>
 </table></div>
 <hr />
@@ -1521,6 +1527,58 @@ SELECT c.ci_id, c.ci_number, c.name, c.class_code, c.criticality_tier,
 <ul>
 <li><strong>분기별 오너 확인(Attestation)</strong>: CI 오너가 담당 CI 목록과 핵심 속성을 확인·서명한다. 미확인 CI는 리포트로 관리한다.</li>
 </ul>
+<h3 id="411-ci-탐색기와-연관-ci-토폴로지">4.11 CI 탐색기와 연관 CI 토폴로지</h3>
+<p>운영자가 CI를 이름으로 찾기 전에 <strong>유형 → 하위 유형 → CI</strong> 순서로 훑어보고, 고른 CI의 <strong>연관 CI를 그림으로 한 단계씩 넓혀 가며</strong> 보게 한다. 장애 대응 때 &quot;이 DB가 어느 서버에서 돌고, 누가 이 DB에 의존하는가&quot;를 표보다 빨리 파악하는 것이 목적이다. 영향 범위 판정은 §4.7 영향도 분석이 맡고, 탐색기는 관계를 눈으로 확인하는 조회 화면이다.</p>
+<p><strong>왼쪽: 유형 탐색기 (윈도 탐색기 형태)</strong></p>
+<ul>
+<li>1단계 폴더는 §4.2의 추상 유형(서비스, 애플리케이션, 소프트웨어, 가상화/클라우드, 하드웨어, 계약)이고, 2단계 폴더는 실제 유형이다. 폴더 옆 숫자는 CI 수.</li>
+<li>CI가 없는 유형은 기본으로 숨기고 &quot;빈 유형도 보기&quot;로 펼친다.</li>
+<li>유형 폴더를 처음 펼칠 때 그 유형의 CI를 이름순으로 불러온다 (최대 500건, 넘으면 검색으로 좁히라는 안내).</li>
+<li>검색어를 넣으면 결과(최대 50건)를 같은 트리 모양으로 묶어 모두 펼쳐 보여 준다.</li>
+<li>키보드: 위·아래로 이동, 오른쪽·왼쪽으로 폴더 열기·닫기, Enter로 CI 열기. 화면 낭독기용 <code>tree</code>/<code>treeitem</code> 역할.</li>
+<li>CI를 한 번 누르면 선택, <strong>두 번 누르거나 Enter, 또는 선택 행의 &quot;보기&quot; 버튼(터치 화면)으로 오른쪽 토폴로지를 연다.</strong></li>
+</ul>
+<p><strong>오른쪽: 연관 CI 토폴로지</strong></p>
+<ul>
+<li>처음에는 고른 CI(기준 CI)와 직접 연결된 CI만 그린다 (현재 유효한 관계, 방향 양쪽).</li>
+<li>노드마다 서버가 **전체 관계 수(degree)**를 함께 준다. 화면에 그려진 관계 수보다 많으면 아이콘 오른쪽 위에 <strong>+</strong> 를 표시하고, 누르면 그 CI의 연관 CI를 그래프에 더한다. 이미 그려진 CI·관계는 합쳐서 한 번만 그린다. 다 펼친 노드에서는 + 가 사라진다.</li>
+<li>배치는 위에서 아래로 서비스 → 애플리케이션 → 미들웨어·DB → OS·컨테이너 → VM·클라우드 → 호스트·클러스터·물리 서버 → 스토리지·네트워크 → 위치·계약의 층으로 나눈다 (Sugiyama 방식). 비어 있는 층은 건너뛴다. 같은 층 안 순서는 연결된 노드의 평균 위치로 정렬해 선 교차를 줄이고, 두 층 이상 건너뛰는 관계는 사이 층에 빈 자리를 만들어 그 자리를 지나게 해 중간 노드 카드를 가로지르지 않게 한다.</li>
+<li>노드 카드: 유형 아이콘, 이름, CI 번호, 환경. 테두리 색은 중요도 Tier, 폐기된 CI는 흐리게. 관계선은 화살표가 의존 방향, 이름표는 관계 유형, 영향 전파 안 하는 관계는 점선.</li>
+<li>조작: 바탕 끌기로 이동, 노드 끌기로 자리 고정, Ctrl+휠·버튼으로 확대/축소, &quot;맞춤&quot;, &quot;처음 상태로&quot;. 새로 펼친 노드가 화면 밖이면 자동으로 맞춘다.</li>
+<li>노드를 고르면 아래에 정보 창: 유형·환경·Tier·상태·담당 그룹·관계 수, 연결된 관계 목록, &quot;연관 CI 펼치기&quot;, &quot;이 CI 중심으로 보기&quot;, &quot;CI 상세&quot;.</li>
+</ul>
+<p><strong>API와 보안</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>API</th>
+<th>내용</th>
+<th>한도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/v1/cmdb/classes</code></td>
+<td>유형 트리 (상위 유형, 추상 여부, CI 수)</td>
+<td>유형 수만큼</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/cis?classCode=</code></td>
+<td>한 유형의 CI (이름순). 유형 코드는 <code>[A-Z][A-Z_]{0,39}</code>만 허용 (그 밖은 400)</td>
+<td>500건</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/cis/{id}/neighbors</code></td>
+<td>기준 CI·직접 연결된 CI(각각 degree 포함)·관계</td>
+<td>관계 200건 (넘으면 <code>truncated</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>기존 CMDB 조회 규칙을 그대로 따른다: 직원·감사자·보안 담당만 허용하고 일반 사용자는 403 (§12.5). 읽기 전용이라 감사 로그 대상이 아니다.</li>
+<li>한 번에 한 단계만 주고 건수를 제한해 큰 CMDB에서도 응답 크기가 커지지 않는다. 깊은 탐색은 사용자가 + 로 한 단계씩 요청한다.</li>
+<li>그래프 라이브러리를 쓰지 않는다 (공급망 최소화 정책, §12.10). 배치 계산은 화면과 분리한 순수 함수(<code>frontend/src/topology.ts</code>)로 두고 Node 내장 시험 도구로 단위 시험한다 (<code>npm test</code>).</li>
+</ul>
 <hr />
 <h2 id="5-티켓-관리-공통">5. 티켓 관리 공통</h2>
 <h3 id="51-티켓-유형">5.1 티켓 유형</h3>
@@ -1810,10 +1868,8 @@ SELECT c.ci_id, c.ci_number, c.name, c.class_code, c.criticality_tier,
 └── 카탈로그 항목 (예: DB 조회 권한 신청)
     ├── 요청 양식 (JSON Schema 기반 동적 양식)
     ├── 자격 조건 (요청 가능 조직/역할)
-    ├── 승인 정책 (단계, 승인자 결정 규칙)
-    ├── 이행 워크플로 (태스크 순서, 담당 그룹, 자동화 연동)
-    ├── SLA
-    └── 연결 표준 변경 템플릿 (운영 환경 변경 시)
+    ├── 담당 그룹, SLA
+    └── 처리 워크플로 참조 (§6.4: 승인 단계 → 이행 단계, 단계별 완료 조건·태스크·자동 이행·표준 변경 연계)
 </code></pre>
 <p><strong>카탈로그 항목 예시</strong></p>
 <div class="tw"><table>
@@ -1870,6 +1926,59 @@ SELECT c.ci_id, c.ci_number, c.name, c.class_code, c.criticality_tier,
 </tr>
 </tbody>
 </table></div>
+<p>포털 메뉴 이름은 사용자 관점으로 나눈다. <strong>장애 신고</strong>(인시던트, §7)는 &quot;무엇이 안 된다&quot;를 알리는 곳이고, <strong>서비스 요청</strong>(이 절의 카탈로그)은 &quot;무엇을 해 달라&quot;를 신청하는 곳이다. 운영 환경 변경은 RFC 작성(§8)에서 한다.</p>
+<h4 id="611-서비스-카탈로그-관리-관리자-화면">6.1.1 서비스 카탈로그 관리 (관리자 화면)</h4>
+<p>카탈로그 항목과 분류는 포털의 <strong>서비스 카탈로그 관리</strong> 메뉴에서 바꾼다. SQL로 직접 고치지 않는다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>항목</th>
+<th>설계</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>권한</td>
+<td><code>itsm-admin</code> 역할만 조회·변경 (URL 규칙과 화면 메뉴 모두). 모든 변경은 최근 로그인(step-up, §12.4) 필요</td>
+</tr>
+<tr>
+<td>편집 범위</td>
+<td>분류, 이름·설명, 신청 대상 역할(자격), 신청서 양식(입력 항목: 글자·선택 목록·정수·숫자·예/아니요·날짜·이메일·CI, 필수 여부, 길이·범위·형식), 담당 그룹, <strong>처리 워크플로</strong>(서비스 요청 워크플로 중 하나를 고른다. 단계·승인·완료 조건은 §6.4 워크플로 관리에서 바꾼다), 처리 목표(업무시간), 사용 여부. 편집기에는 고른 워크플로의 단계 요약이 보인다</td>
+</tr>
+<tr>
+<td>검증</td>
+<td>서버가 저장 전에 모두 검사하고 문제를 한 번에 돌려준다: 코드·키 형식, 알 수 없는 속성 거절, 항목 40개·선택지 50개 한도, 담당 팀은 IdP 그룹에 있어야 함, 워크플로는 있는 서비스 요청 워크플로만, 워크플로 단계의 적용 조건이 쓰는 항목은 이 양식에 있고 값이 그 항목의 타입·선택지와 맞아야 함</td>
+</tr>
+<tr>
+<td>입력 형식(정규식)</td>
+<td>관리자가 넣는 형식은 저장 때 역참조·중첩 반복·반복 그룹 안의 선택(`(a</td>
+</tr>
+<tr>
+<td>버전</td>
+<td>저장마다 <code>version</code>을 올리고 이전 모습을 <code>catalog_item_revision</code>에 남긴다 (변경 메모, 변경자). 화면에서 변경 이력을 본다. 다른 사람이 먼저 저장했으면 409 (낙관적 잠금). 바뀐 것이 없으면 새 버전을 만들지 않는다</td>
+</tr>
+<tr>
+<td>진행 중 요청</td>
+<td>신청 때 워크플로 정의를 티켓에 복사해 두므로(§6.4), 항목이나 워크플로를 바꿔도 진행 중인 요청에는 영향이 없다</td>
+</tr>
+<tr>
+<td>삭제</td>
+<td>요청 이력이 있는 항목은 삭제 대신 사용 중지(신청 목록에서 숨김, 직접 신청도 404). 항목이 있는 분류는 삭제 불가</td>
+</tr>
+<tr>
+<td>시스템 항목</td>
+<td>이벤트 자동 발행(<code>CERT_RENEWAL</code>)·일반 요청(<code>GENERAL_REQUEST</code>)은 양식을 바꾸거나 사용 중지·삭제할 수 없다 (자동 처리 코드가 기대하는 모양)</td>
+</tr>
+<tr>
+<td>감사</td>
+<td><code>CATALOG_ITEM_CREATE/UPDATE(바뀐 속성 목록)/DELETE</code>, <code>CATALOG_CATEGORY_*</code></td>
+</tr>
+<tr>
+<td>화면</td>
+<td>항목 목록(분류별, 사용 중인 것만 보기), 편집기, 신청서 미리보기, 변경 이력. 재인증이 필요하면 편집 중인 내용을 세션 저장소에 잠시 두었다가 로그인 후 되살린다</td>
+</tr>
+</tbody>
+</table></div>
 <h3 id="62-상태-모델">6.2 상태 모델</h3>
 <pre class="mermaid">stateDiagram-v2
     state &quot;작성중&quot; as Draft
@@ -1907,6 +2016,88 @@ SELECT c.ci_id, c.ci_number, c.name, c.class_code, c.criticality_tier,
 <li><strong>승인 경로</strong>: 포털 승인함, 메일, 메신저 버튼. 고위험 항목(특권 권한, 개인정보 DB, 외부 반출)은 <strong>포털에서 재인증(Step-up MFA) 후에만</strong> 승인할 수 있다 (§12.4).</li>
 <li><strong>승인 기한</strong>: 기한 초과 시 리마인드, 재초과 시 상위자 통보. 자동 승인은 하지 않는다.</li>
 </ul>
+<h3 id="64-워크플로-정의-관리자-화면">6.4 워크플로 정의 (관리자 화면)</h3>
+<p>장애와 서비스 요청이 밟는 <strong>처리 단계</strong>는 코드가 아니라 데이터(<code>workflow_def</code>)다. <code>itsm-admin</code>이 포털의 <strong>워크플로 관리</strong> 메뉴에서 등록·수정한다. 장애는 <code>INCIDENT</code> 워크플로 하나를 따르고(시스템 워크플로, 삭제 불가), 서비스 요청은 카탈로그 항목마다 고른 워크플로를 따른다. 여러 항목이 한 워크플로를 같이 쓸 수 있다.</p>
+<p><strong>단계 정의</strong> (한 워크플로 최대 20단계, 단계는 구간 순서대로)</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>속성</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>이름·상세 내용</td>
+<td>상세 내용은 작업 지침이다. 티켓 화면의 &quot;현재 단계&quot; 패널에 그대로 보인다</td>
+</tr>
+<tr>
+<td>구간 (<code>phase</code>)</td>
+<td>장애: 접수(NEW)·배정(ASSIGNED)·처리(IN_PROGRESS). 서비스 요청: 승인(APPROVAL)·이행(FULFILLMENT). 해결 확인·종료(장애), 접수·이행 확인·종료(서비스 요청)는 고정 단계</td>
+</tr>
+<tr>
+<td>담당</td>
+<td>티켓 담당 그룹(배정된 그룹·담당자), 지정 팀(IdP 그룹), 역할(직원 업무 역할만). 승인 단계·작업 단계에는 없다</td>
+</tr>
+<tr>
+<td>목표 시간</td>
+<td>1~720시간. 넘기면 단계 상자에 &quot;목표 초과&quot; 표시 (SLA 와 별개의 내부 목표)</td>
+</tr>
+<tr>
+<td>적용 조건 (<code>when</code>)</td>
+<td>장애: 우선순위(P1~P4 중 하나 이상). 서비스 요청: 신청서 항목 값(같음, 또는 여러 값 중 하나). 맞지 않으면 그 단계는 &quot;적용 조건 미해당&quot;으로 생략</td>
+</tr>
+<tr>
+<td>작업 (서비스 요청 이행 단계)</td>
+<td>태스크 생성(이름·담당 그룹), 자동 이행(연동 커넥터), 표준 변경(템플릿). 작업이 끝나면 단계가 완료된다. 없으면 담당자가 직접 처리</td>
+</tr>
+<tr>
+<td>완료 조건</td>
+<td>체크리스트(최대 10개, 모두 확인), 처리 메모 필수, 승인 필요(팀장[서비스 요청만]·데이터 오너·역할, 보안 검토 표시, 고위험=승인자 재인증). 승인 구간 단계는 승인 자체가 단계다</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>검증</strong>: 서버가 저장 전에 모두 검사하고 문제를 한 번에 돌려준다 (구간 순서, 장애는 세 구간에 각 1단계 이상, 서비스 요청은 조건 없는 이행 단계 1개 이상, 승인 구간 단계에는 담당·체크리스트·작업 금지, 승인 역할은 결재 가능한 역할만, 팀·커넥터·템플릿 존재, 알 수 없는 속성 거절). 수정할 때는 이 워크플로를 쓰는 모든 카탈로그 항목의 양식으로 적용 조건을 다시 검사한다.</p>
+<p><strong>버전과 고정</strong>: 저장마다 <code>version</code>을 올리고 이전 모습을 <code>workflow_def_revision</code>에 남긴다(변경 메모·변경자, 낙관적 잠금 409, 바뀐 것이 없으면 새 버전 없음). 티켓이 생길 때 그 시점의 정의를 <code>ticket_workflow</code>에 복사하고, 단계 진행은 <code>ticket_stage</code>(대기·진행 중·승인 대기·완료·생략·취소, 작업자·완료자·체크 항목·메모·결과)에 둔다. 그래서 정의를 바꿔도 진행 중인 티켓은 접수 때의 단계를 그대로 따른다. 처리 이력이 있는 워크플로·카탈로그 항목이 쓰는 워크플로는 지울 수 없다. 감사: <code>WORKFLOW_CREATE/UPDATE/DELETE</code>.</p>
+<p><strong>서비스 요청 진행</strong>: 단계는 순서대로 하나씩 진행한다. 상태는 구간을 따른다 (승인 단계 진행 중 = 승인 대기, 이행 단계 = 이행 중, 모든 단계 완료 = 이행 완료).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>상황</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>승인 단계</td>
+<td>단계마다 승인 요청 1건 (단계 번호 = 승인 순번). 승인 → 다음 단계, <strong>반려 → 요청 반려(REJECTED)</strong></td>
+</tr>
+<tr>
+<td>태스크·표준 변경 단계</td>
+<td>그 단계 차례가 되어야 태스크·변경이 생긴다 (앞 태스크가 끝나야 다음 태스크). 해결·종료되면 단계 완료</td>
+</tr>
+<tr>
+<td>태스크·변경이 취소됨</td>
+<td>단계는 진행 중으로 남고 &quot;재처리&quot;로 표시된다. 담당 그룹이 확인한 뒤 직접 완료한다</td>
+</tr>
+<tr>
+<td>직접 처리 단계</td>
+<td>담당자가 완료 조건을 채우고 완료. 승인 필요 단계는 작업 완료 → 승인 요청 → 승인되면 완료, 반려되면 같은 단계를 다시 처리</td>
+</tr>
+<tr>
+<td>이행 완료 버튼</td>
+<td>남은 단계가 조건 없는 직접 처리 단계뿐일 때만 (한 번에 완료 처리)</td>
+</tr>
+<tr>
+<td>이의 제기 (이행 완료 → 이행 중)</td>
+<td>마지막으로 완료된 이행 단계를 다시 진행</td>
+</tr>
+<tr>
+<td>취소</td>
+<td>남은 단계·승인 요청을 취소</td>
+</tr>
+</tbody>
+</table></div>
 <hr />
 <h2 id="7-인시던트-관리">7. 인시던트 관리</h2>
 <h3 id="71-상태-모델">7.1 상태 모델</h3>
@@ -1962,6 +2153,47 @@ SELECT c.ci_id, c.ci_number, c.name, c.class_code, c.criticality_tier,
 </tr>
 </tbody>
 </table></div>
+<h4 id="711-장애-처리-단계-워크플로-게이트">7.1.1 장애 처리 단계 (워크플로 게이트)</h4>
+<p>장애는 <code>INCIDENT</code> 워크플로(§6.4)의 단계를 순서대로 밟는다. 기본 정의는 접수·분류(접수 구간, 서비스 데스크) → 착수(배정 구간, 담당 그룹) → 진단·조치(처리 구간, 담당 그룹)이고, 관리자가 단계·체크리스트·처리 메모·승인·우선순위 조건을 더할 수 있다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>규칙</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>상태 게이트</td>
+<td>다음 상태로 넘기려면(배정, 착수, 해결) 떠나는 구간의 단계가 끝나 있어야 한다. 아니면 409 이고 화면의 전이 버튼에서도 빠진다</td>
+</tr>
+<tr>
+<td>조건 없는 단계</td>
+<td>완료 조건(체크리스트·메모·승인)이 없는 단계는 사람이 상태를 넘길 때 함께 완료된다 (기본 정의는 이전과 같은 사용감)</td>
+</tr>
+<tr>
+<td>구간 안의 순서</td>
+<td>같은 구간의 단계는 하나씩: 담당자가 &quot;현재 단계&quot; 패널에서 체크리스트·메모를 채우고 완료(<code>POST /tickets/{id}/stages/{seq}/complete</code>)</td>
+</tr>
+<tr>
+<td>승인 필요 단계</td>
+<td>작업 완료 → 승인 요청(역할·데이터 오너) → 승인되면 완료, 반려되면 같은 단계 재작업. 단계 작업자는 그 승인을 할 수 없다 (§12.5 직무 분리)</td>
+</tr>
+<tr>
+<td>되돌림 (재배정·재오픈)</td>
+<td>목표 구간 이후의 단계를 초기화하고, 목표 구간의 마지막 완료 단계를 다시 진행한다 (재오픈 시 승인 단계면 재승인 필요)</td>
+</tr>
+<tr>
+<td>시스템 전이</td>
+<td>상위 장애 연쇄 해결·자동 종료 같은 시스템 처리는 게이트를 막지 않고, 남은 단계를 &quot;시스템 자동 처리로 생략&quot;으로 남긴다</td>
+</tr>
+<tr>
+<td>취소</td>
+<td>남은 단계·승인 요청 취소</td>
+</tr>
+</tbody>
+</table></div>
+<p>워크플로가 생기기 전에 접수된 티켓은 기존 상태 흐름을 그대로 따른다.</p>
 <h3 id="72-메이저-인시던트-절차">7.2 메이저 인시던트 절차</h3>
 <div class="tw"><table>
 <thead>
@@ -3472,6 +3704,41 @@ postchecks:
 </tr>
 </tbody>
 </table></div>
+<h4 id="1121-처리-단계-표시-워크플로-상자">11.2.1 처리 단계 표시 (워크플로 상자)</h4>
+<p>티켓 상세의 &quot;진행 이력&quot; 위에 유형별 처리 단계를 상자로 그린다. 상자마다 단계 이름, 상태(완료·진행 중·예정·생략·미도달), 담당 역할, 그 단계를 처리한 사람, 걸린 시간을 보인다.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>유형</th>
+<th>단계 (곁가지·대체 종료)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>장애 신고(INC)·작업(TSK)</td>
+<td>접수 → 배정 → 처리 → 해결 확인 → 종료 (보류, 취소)</td>
+</tr>
+<tr>
+<td>서비스 요청(SR)</td>
+<td>접수 → 승인 → 이행 → 이행 확인 → 종료 (사용자 응답 대기, 반려·취소)</td>
+</tr>
+<tr>
+<td>변경(CHG)</td>
+<td>작성 → 제출 → 평가 → 승인 → 일정 확정 → 구현 → 검토 → 종료 (반려·취소)</td>
+</tr>
+<tr>
+<td>문제(PRB)</td>
+<td>접수 → 조사 → 알려진 오류 → 해결 → 종료</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>근거는 티켓 이력(<code>ticket_event</code>)의 상태 전이(<code>from</code>→<code>to</code>)다. 화면이 이력을 다시 재생해 단계별 머문 시간을 더하고(같은 단계를 여러 번 거치면 횟수 표시), 그 단계를 떠나게 한 사람을 처리자로 보인다. 별도 저장 항목이 없으므로 이력과 항상 일치한다.</li>
+<li>진행 중 단계는 담당자(없으면 담당 그룹)와 경과 시간을, 승인 단계는 결재자별 결과를 보인다. 거치지 않은 단계(예: 사전 승인 항목의 승인)는 &quot;생략&quot;으로 흐리게 그린다.</li>
+<li>내부 메모처럼 사용자에게 보이지 않는 이력은 서버가 이미 걸러서 주므로 처리 단계도 같은 공개 범위를 따른다 (TR-10). 400px 폭에서는 세로로 쌓는다.</li>
+<li>**워크플로가 있는 티켓(장애·서비스 요청, §6.4·§7.1.1)**은 위 표 대신 서버의 단계 진행(<code>GET /tickets/{id}/workflow</code>)을 그린다: 정의된 단계마다 구간, 담당(팀·역할·승인자), 처리자, 연결된 태스크·변경, 승인 결과, 소요·경과 시간, 목표 초과, 생략 사유. 앞뒤의 고정 단계(접수, 해결 확인·이행 확인, 종료)는 위 방식대로 이력에서 계산한다. 처리 메모는 직원에게만 내려준다.</li>
+<li>담당 직원에게는 상자 아래에 <strong>현재 단계 패널</strong>(상세 내용, 체크리스트, 처리 메모, &quot;단계 완료&quot; 또는 &quot;완료하고 승인 요청&quot;)을 보인다. 단계 완료·되돌림은 이력에 내부 기록(<code>STAGE_COMPLETED</code>, <code>STAGE_RETURNED</code>)으로 남는다.</li>
+</ul>
 <h3 id="113-알림-트리거-매트릭스">11.3 알림 트리거 매트릭스</h3>
 <p>● 필수, ○ 선택(사용자 설정), 빈칸 해당 없음</p>
 <div class="tw"><table>
@@ -4081,6 +4348,80 @@ postchecks:
 <td>무차별 대입 방지</td>
 <td>IdP 단 잠금 정책, 게이트웨이 단 IP/계정별 시도 제한</td>
 </tr>
+<tr>
+<td>셀프 가입</td>
+<td>IdP 자체 가입은 끄고, 포털 가입 화면에서 이메일 인증을 마친 경우에만 <code>end-user</code>로 만든다 (§12.4.1). 운영에서 HR 연동이 원천이면 가입을 끄거나 회사 도메인만 허용한다</td>
+</tr>
+<tr>
+<td>암호 정책</td>
+<td>12~64자, 대문자·소문자·숫자·특수문자 각 1자 이상, 계정명·이메일과 같거나 포함 금지, 최근 3개 재사용 금지 (Keycloak realm 정책과 가입 서버 검사가 같은 규칙)</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="1241-회원가입과-이메일-인증">12.4.1 회원가입과 이메일 인증</h4>
+<p>로그인 화면의 <strong>회원가입</strong> 링크(Keycloak 로그인 테마 <code>itsm</code>)는 포털 가입 화면(<code>/signup</code>)으로 간다. 가입은 itsm-core가 처리하고 Keycloak 관리 API로 계정을 만든다.</p>
+<pre><code class="language-text">1. 정보 입력: 계정명 · 이메일 · 성 · 이름 · 암호
+   → 형식 검사 → 계정명·이메일 중복 검사 (Keycloak 정확 일치) → 암호 복잡도 검사
+   → 6자리 인증번호를 그 이메일로 발송
+2. 이메일 인증: 인증번호 + 암호 → 번호 확인 → 계정 생성 (이메일 인증됨, end-user 역할만)
+3. 가입 완료 → 로그인 (계정명 미리 채움)
+</code></pre>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>항목</th>
+<th>설계</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>인증번호</td>
+<td><code>SecureRandom</code> 6자리. 원문은 저장하지 않고 <code>HMAC-SHA256(서버 비밀키, 요청 ID:번호)</code>만 저장, 상수 시간 비교. 비밀키는 <code>ITSM_SIGNUP_OTP_KEY</code>(없으면 실행마다 임의 키 → 재시작 시 보낸 번호 무효)</td>
+</tr>
+<tr>
+<td>유효·잠금</td>
+<td>10분 유효, 5번 틀리면 그 요청 잠금 (형식이 틀린 입력은 세지 않음). 같은 이메일로 다시 신청하면 이전 요청 무효. 계정 생성 중에는 같은 요청의 동시 확인을 막는다</td>
+</tr>
+<tr>
+<td>재발송</td>
+<td>60초 간격, 요청당 3통. 새 번호를 보내면 이전 번호는 무효</td>
+</tr>
+<tr>
+<td>남용 방지</td>
+<td>IP별 시간당 신청 20회(거절된 신청 포함: 중복 검사로 계정을 알아내는 시도 제한), 이메일별 시간당 메일 6통(메일 폭탄 방지), 허용 메일 도메인(<code>itsm.signup.allowed-email-domains</code>, 개발 <code>example.com</code>)</td>
+</tr>
+<tr>
+<td>암호</td>
+<td>신청 때 복잡도 검사에만 쓰고 버린다. 인증 단계에서 다시 받아 Keycloak에 바로 넘긴다. 화면은 메모리에만 두고 저장소에 쓰지 않는다. 로그·감사·메일에 남기지 않는다</td>
+</tr>
+<tr>
+<td>계정</td>
+<td>Keycloak <code>enabled</code>, <code>emailVerified=true</code>, 첫 암호(임시 아님), realm 역할 <code>end-user</code>만. Keycloak이 새 사용자에게 자동으로 주는 <code>default-roles-itsm</code>(offline_access 등)은 뺀다. 역할 부여가 실패하면 만든 계정을 지운다. 업무 역할·팀은 관리자·팀장이 조직 관리(§12.5.1)에서 준다</td>
+</tr>
+<tr>
+<td>예약 이름</td>
+<td><code>admin</code>·<code>root</code>·<code>system</code>·<code>security</code> 등과 <code>service-account</code>·<code>svc_</code>·<code>admin</code>·<code>root</code>·<code>itsm</code>으로 시작하는 이름 금지</td>
+</tr>
+<tr>
+<td>메일</td>
+<td>알림 서비스(Kafka) 대신 itsm-core가 SMTP로 직접 보낸다. 인증번호가 아웃박스 표·메시지 큐에 남지 않게. SMTP 계정 <code>svc_core</code>는 가입 인증 메일 전용 (알림 계정과 암호 분리)</td>
+</tr>
+<tr>
+<td>공개 API</td>
+<td><code>GET /api/v1/signup/policy</code>, <code>POST /api/v1/signup</code>, <code>/resend</code>, <code>/verify</code>만 로그인 없이 허용. 요청 ID·번호는 URL이 아닌 본문으로 받는다 (접근 로그에 남지 않게)</td>
+</tr>
+<tr>
+<td>개인정보</td>
+<td>가입 요청 표(<code>signup_request</code>, V15)의 이메일·이름은 하루 뒤 지운다. 화면·감사에는 이메일을 가려서(<code>k***@example.com</code>) 보인다</td>
+</tr>
+<tr>
+<td>감사</td>
+<td><code>SIGNUP_REQUEST</code>(성공·실패 항목·중복 여부·한도), <code>SIGNUP_RESEND</code>, <code>SIGNUP_VERIFY</code>(틀림·잠금·만료), <code>SIGNUP_COMPLETE</code>(사용자 ID·end-user). 행위자는 <code>ANONYMOUS</code>, 이름 <code>signup:&lt;계정명&gt;</code></td>
+</tr>
+<tr>
+<td>위험 수용</td>
+<td>중복 검사 결과를 화면에 보이므로 계정명·이메일 존재 여부를 알 수 있다 (요구사항). IP별 한도와 감사로 완화하고, 운영에서 더 막으려면 이메일 중복은 &quot;가입된 주소입니다&quot; 메일을 보내는 방식으로 바꾼다. 봇 차단(CAPTCHA)은 없다</td>
+</tr>
 </tbody>
 </table></div>
 <h3 id="125-인가-authorization">12.5 인가 (Authorization)</h3>
@@ -4178,6 +4519,9 @@ postchecks:
 <td>SR 요청자는 자기 요청을 승인할 수 없다</td>
 </tr>
 <tr>
+<td>워크플로 단계를 처리한 사람은 그 단계의 승인자가 될 수 없다 (승인함에도 보이지 않는다, §7.1.1)</td>
+</tr>
+<tr>
 <td>역할 부여 요청자는 자기 역할 부여를 승인할 수 없으며, ITSM 관리자는 본인에게 역할을 부여할 수 없다</td>
 </tr>
 <tr>
@@ -4221,7 +4565,7 @@ postchecks:
 </tr>
 <tr>
 <td>코드 범위</td>
-<td>연동 클래스(<code>KeycloakAdmin</code>)는 그룹 소속 추가·제외와 <code>group-manager</code> 역할 부여·회수만 한다. 비밀번호·자격증명·세션·다른 역할 API는 두지 않는다</td>
+<td>연동 클래스(<code>KeycloakAdmin</code>)는 그룹 소속 추가·제외와 <code>group-manager</code> 역할 부여·회수만 한다. 기존 사용자의 비밀번호·자격증명·세션·다른 역할 API는 두지 않는다. 예외는 회원가입(§12.4.1) 하나: 이메일 인증을 마친 새 사용자를 만들 때만 첫 암호를 넣고 <code>end-user</code>만 남긴다</td>
 </tr>
 <tr>
 <td>권한</td>
@@ -4351,7 +4695,7 @@ postchecks:
 </tr>
 <tr>
 <td>동적 양식 / 워크플로</td>
-<td>관리자가 정의하는 양식과 워크플로는 선언형 설정과 제한된 표현식만 허용. <strong>임의 스크립트 실행 기능을 두지 않음</strong></td>
+<td>관리자가 정의하는 양식과 워크플로는 선언형 설정과 제한된 표현식만 허용. <strong>임의 스크립트 실행 기능을 두지 않음</strong>. 양식의 입력 형식(정규식)은 저장 때 위험한 구조(역참조·중첩 반복)를 거절하고 검사 때 계산량 한도로 끊는다 (ReDoS, §6.1.1). 워크플로 단계 정의는 정해진 속성만 받고(알 수 없는 속성 거절), 적용 조건은 값 비교(같음·목록 포함)만, 담당·승인 역할은 허용 목록 안에서만, 자동 이행은 등록된 커넥터 이름만 고른다 (§6.4)</td>
 </tr>
 <tr>
 <td>Wiki 마크업 / 확장 블록</td>
@@ -4371,7 +4715,7 @@ postchecks:
 </tr>
 <tr>
 <td>남용 방지</td>
-<td>사용자별 티켓 생성 속도 제한, 대량 조회 탐지</td>
+<td>사용자별 티켓 생성 속도 제한, 대량 조회 탐지. 로그인 전 공개 API(회원가입)는 IP·이메일별 한도와 인증번호 잠금 (§12.4.1)</td>
 </tr>
 </tbody>
 </table></div>
@@ -5116,8 +5460,14 @@ postchecks:
 <tr>
 <td></td>
 <td><code>svc_notification</code></td>
-<td>SMTP 제출</td>
+<td>SMTP 제출 (알림)</td>
 <td><code>@example.com</code> 수신만</td>
+</tr>
+<tr>
+<td></td>
+<td><code>svc_core</code></td>
+<td>SMTP 제출 (회원가입 인증 메일, §12.4.1)</td>
+<td><code>@example.com</code> 수신만. 암호 <code>MAILPIT_CORE_SMTP_PASSWORD</code> (알림 계정과 분리)</td>
 </tr>
 </tbody>
 </table></div>
@@ -5308,6 +5658,61 @@ postchecks:
 <td>요청 가능 항목 (자격 조건 반영)</td>
 </tr>
 <tr>
+<td>카탈로그 관리</td>
+<td><code>GET /api/v1/admin/catalog/options</code>, <code>GET /api/v1/admin/catalog/items</code></td>
+<td>편집 선택지(분류·팀·역할·서비스 요청 워크플로), 모든 항목 (<code>itsm-admin</code>, §6.1.1)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>POST /api/v1/admin/catalog/items</code>, <code>PUT</code>·<code>DELETE /api/v1/admin/catalog/items/{code}</code></td>
+<td>항목 추가·수정(version 필수, 409)·삭제 (재인증)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>GET /api/v1/admin/catalog/items/{code}/revisions</code></td>
+<td>변경 이력</td>
+</tr>
+<tr>
+<td></td>
+<td><code>GET</code>·<code>POST /api/v1/admin/catalog/categories</code>, <code>PUT</code>·<code>DELETE …/categories/{code}</code></td>
+<td>분류 관리</td>
+</tr>
+<tr>
+<td>워크플로 관리</td>
+<td><code>GET /api/v1/admin/workflows/options</code>, <code>GET /api/v1/admin/workflows</code>, <code>GET …/{code}</code></td>
+<td>편집 선택지(담당·승인 역할, 팀, 커넥터, 표준 변경 템플릿, 구간), 목록(쓰는 항목·티켓 수) (<code>itsm-admin</code>, §6.4)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>POST /api/v1/admin/workflows</code>, <code>PUT</code>·<code>DELETE /api/v1/admin/workflows/{code}</code>, <code>GET …/{code}/revisions</code></td>
+<td>서비스 요청 워크플로 추가, 수정(version 필수, 409)·삭제, 변경 이력 (재인증)</td>
+</tr>
+<tr>
+<td>단계 진행</td>
+<td><code>GET /api/v1/tickets/{id}/workflow</code></td>
+<td>티켓의 워크플로 단계 진행 (워크플로 없는 티켓은 204). 처리 메모는 직원만</td>
+</tr>
+<tr>
+<td></td>
+<td><code>POST /api/v1/tickets/{id}/stages/{seq}/complete</code></td>
+<td>현재 단계 완료 (체크리스트 번호, 처리 메모). 단계 담당 직원만, 승인 필요 단계는 승인 요청 (§7.1.1)</td>
+</tr>
+<tr>
+<td>회원가입</td>
+<td><code>GET /api/v1/signup/policy</code></td>
+<td>허용 도메인·암호 길이·인증번호 규칙 (로그인 없이, §12.4.1)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>POST /api/v1/signup</code></td>
+<td>신청: 검사 후 인증번호 발송 (201, 항목별 오류 400, 한도 429)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>POST /api/v1/signup/resend</code>, <code>POST /api/v1/signup/verify</code></td>
+<td>재발송, 인증번호 확인 → 계정 생성 (201, 틀림 400, 만료·잠금 410)</td>
+</tr>
+<tr>
 <td>변경</td>
 <td><code>GET /api/v1/changes/{id}/impact</code></td>
 <td>영향 범위 산출</td>
@@ -5331,6 +5736,11 @@ postchecks:
 <td></td>
 <td><code>GET /api/v1/cis/{id}/relationships</code></td>
 <td>관계 조회</td>
+</tr>
+<tr>
+<td></td>
+<td><code>GET /api/v1/cmdb/classes</code>, <code>GET /api/v1/cis?classCode=</code>, <code>GET /api/v1/cis/{id}/neighbors</code></td>
+<td>CI 탐색기 유형 트리·유형별 CI·연관 CI 한 단계 (§4.11)</td>
 </tr>
 <tr>
 <td></td>
@@ -6187,8 +6597,8 @@ postchecks:
 </thead>
 <tbody>
 <tr>
-<td>§4.8~§4.10 CMDB</td>
-<td>CI 등록·수정(낙관적 잠금), 통제 CI(Tier 1·2 또는 PRD) 변경 시 승인 RFC 필수, 관계 추가·종료, 변경 이력, 수집 조정(식별 규칙: serial(+제조사) → vm_uuid → hostname+ip → ip), 드리프트·계획 불일치 작업 자동 생성, 수집 대기 승인, 품질 지표, 기준선·비교, 정기 확인, 30일 미수집 → 미검증</td>
+<td>§4.8~§4.11 CMDB</td>
+<td>CI 유형 탐색기와 연관 CI 토폴로지(+ 로 한 단계씩 펼치기), CI 등록·수정(낙관적 잠금), 통제 CI(Tier 1·2 또는 PRD) 변경 시 승인 RFC 필수, 관계 추가·종료, 변경 이력, 수집 조정(식별 규칙: serial(+제조사) → vm_uuid → hostname+ip → ip), 드리프트·계획 불일치 작업 자동 생성, 수집 대기 승인, 품질 지표, 기준선·비교, 정기 확인, 30일 미수집 → 미검증</td>
 <td><code>cmdb/CmdbService</code></td>
 </tr>
 <tr>
@@ -6198,8 +6608,28 @@ postchecks:
 </tr>
 <tr>
 <td>§6 서비스 요청</td>
-<td>카탈로그(JSON Schema 양식, 자격, 조건부 결재선 MANAGER·DATA_OWNER·ROLE), 결재 기한 독촉, 위임, 이행 태스크, 표준 변경 연계</td>
+<td>카탈로그(JSON Schema 양식, 자격, 항목별 처리 워크플로), 결재 기한 독촉, 위임, 이행 태스크, 표준 변경 연계</td>
 <td><code>catalog/*</code></td>
+</tr>
+<tr>
+<td>§6.1.1 카탈로그 관리</td>
+<td><code>itsm-admin</code> 전용 메뉴: 분류·항목 추가·수정·사용 중지·삭제, 양식 편집기(입력 항목·선택지·형식, 위험한 정규식 거절, 항목 순서 <code>x-order</code>), 담당 그룹·처리 워크플로 지정, 신청서 미리보기, 버전·변경 이력, 시스템 항목 보호, 재인증·감사</td>
+<td><code>catalog/CatalogAdminService</code>, <code>pages/CatalogAdmin.tsx</code></td>
+</tr>
+<tr>
+<td>§6.4·§7.1.1 워크플로</td>
+<td><code>itsm-admin</code> 전용 메뉴: 장애 워크플로 1개 + 서비스 요청 워크플로(항목별)의 단계(구간·담당·목표 시간·상세 내용·적용 조건·작업·체크리스트·처리 메모·승인) 등록·수정, 서버 검증, 버전·변경 이력, 티켓별 정의 고정(V16). 장애 상태 게이트, 서비스 요청 단계 순차 진행(태스크는 차례가 되면 생성), 단계 완료 API, 승인 반려 시 재작업, 단계 작업자 승인 금지</td>
+<td><code>workflow/*</code>, <code>pages/WorkflowAdmin.tsx</code></td>
+</tr>
+<tr>
+<td>§11.2.1 처리 단계 상자</td>
+<td>진행 이력 위에 유형별 단계 상자(담당 역할·처리자·소요 시간). 워크플로 티켓은 서버 단계 진행과 현재 단계 패널(체크리스트·처리 메모·완료·승인 요청)</td>
+<td><code>pages/TicketDetail.tsx</code>, <code>workflow.ts</code>, <code>workflowDef.ts</code></td>
+</tr>
+<tr>
+<td>§12.4.1 회원가입</td>
+<td>로그인 화면 링크 → 가입 화면, 계정명·이메일 중복 검사, 암호 복잡도, 6자리 이메일 인증번호(HMAC 저장·10분·5회 잠금·재발송 한도), 인증 뒤 <code>end-user</code>로 생성(기본 역할 제거), IP·이메일별 한도</td>
+<td><code>signup/*</code>, <code>pages/Signup.tsx</code>, Keycloak 테마 <code>itsm</code></td>
 </tr>
 <tr>
 <td>§7 인시던트</td>
@@ -6253,7 +6683,7 @@ postchecks:
 </tr>
 <tr>
 <td>§13 포털 화면</td>
-<td>역할별 메뉴(사용자 6 + 승인함, 운영 10 + 조직 관리, 감사). 카탈로그 동적 폼, 승인함, RFC 작성·위험평가·SOP 실행 패널, 변경 일정·동결, SOP 수명주기, 지식(편집·개정 비교·복원·검토), 문제 RCA, CMDB(CI·관계·이력·수집 대기·데이터 품질·베이스라인), 이벤트 콘솔, 서비스 상태, 알림함, KPI·개선, 감사(무결성·WORM·로그). 400px 폭 대응</td>
+<td>역할별 메뉴(사용자 6: 내 요청·장애 신고·서비스 요청·알림함·서비스 상태·지식 + 승인함, 운영 10 + 조직 관리, 감사, 관리자: 서비스 카탈로그 관리·워크플로 관리). 카탈로그 동적 폼, 승인함, RFC 작성·위험평가·SOP 실행 패널, 변경 일정·동결, SOP 수명주기, 지식(편집·개정 비교·복원·검토), 문제 RCA, CMDB(유형 탐색기·연관 CI 토폴로지, CI·관계·이력·수집 대기·데이터 품질·베이스라인), 이벤트 콘솔, 서비스 상태, 알림함, KPI·개선, 감사(무결성·WORM·로그). 400px 폭 대응</td>
 <td><code>frontend/src/pages/*</code></td>
 </tr>
 </tbody>
@@ -6305,7 +6735,19 @@ postchecks:
 </tr>
 <tr>
 <td>관리 화면</td>
-<td>카탈로그 항목·업무 캘린더·공휴일·작업창은 SQL. SLA 목표는 코드 상수. 팀 소속·팀장·보고 라인은 조직 관리 화면(§12.5.1), 계정 생성·비활성·역할 부여는 Keycloak</td>
+<td>카탈로그(§6.1.1)·워크플로(§6.4)는 관리 화면. 업무 캘린더·공휴일·작업창은 SQL, SLA 목표는 코드 상수. 팀 소속·팀장·보고 라인은 조직 관리 화면(§12.5.1), 계정 비활성·역할 부여는 Keycloak</td>
+</tr>
+<tr>
+<td>워크플로 단계 알림</td>
+<td>단계 차례가 된 담당 팀·역할에게 따로 알리지 않는다 (티켓 담당 그룹 알림·승인 요청 알림만). 목표 시간 초과는 화면 표시만</td>
+</tr>
+<tr>
+<td>워크플로 범위</td>
+<td>단계 완료는 직원만 (협력사는 단계 완료 불가). 워크플로(V16) 전에 접수된 티켓은 기존 상태 흐름. 개발 시드(<code>R__dev_seed_catalog.sql</code>)는 시드 내용을 바꾸면 관리 화면에서 바꾼 시드 워크플로·항목을 덮어쓴다 (개발 전용)</td>
+</tr>
+<tr>
+<td>회원가입</td>
+<td>CAPTCHA 없음, 암호 찾기·재설정 없음. 신청 단계의 중복 응답으로 계정명·이메일 존재를 알 수 있다 (IP별 한도로 완화, 운영은 회사 도메인 제한·HR 원천 권장). 표시 이름은 &quot;이름 성&quot; 순서</td>
 </tr>
 <tr>
 <td>HR 연동</td>
@@ -6329,7 +6771,11 @@ postchecks:
 </tr>
 <tr>
 <td>화면 자동 시험</td>
-<td>없음. 역할별 수동 브라우저 시험</td>
+<td>화면과 분리한 계산 함수만 단위 시험(<code>npm test</code>: 토폴로지 배치, 양식·워크플로 초안 변환, 단계 상자 계산, 가입 검사). 화면은 역할별 수동 브라우저 시험</td>
+</tr>
+<tr>
+<td>시험 잔여 데이터</td>
+<td>e2e가 만든 카탈로그 항목·워크플로·티켓이 개발 DB에 남는다 (사용 중지 상태, 이름에 E2E)</td>
 </tr>
 </tbody>
 </table></div>
@@ -6343,6 +6789,12 @@ postchecks:
 <li><strong>알림 결과 회신.</strong> notification-service가 수신자별 결과(SENT/DROPPED/FAILED)를 <code>notification.results</code>로 회신하고, itsm-core가 <code>notification_log</code>에 반영해 티켓 이력과 알림 도달률 KPI에 쓴다.</li>
 <li><strong>선택 플래그 역직렬화.</strong> Jackson 3은 누락된 primitive 필드를 400으로 거부한다. API 계약상 선택 플래그(내부 메모, 지식화 등)는 생략 시 false이므로 <code>fail-on-null-for-primitives: false</code>로 맞췄다.</li>
 <li><strong>조직 관리는 IdP를 원천으로 (§12.5.1).</strong> 포털에 별도 조직 DB를 두지 않고 Keycloak 그룹을 관리 API로 바꾼 뒤 로컬 표에 반영한다. Keycloak 26.8 관리 API는 서비스 계정 토큰의 aud에 관리 API 주소가 없으면 401을 주므로 <code>kc-admin-api</code> 클라이언트 범위를 붙였다. 변경 전 토큰이 방금 바꾼 소속을 되돌리는 경쟁 상태는 <code>org_changed_at</code>과 토큰 iat 비교로 막았다.</li>
+<li><strong>토폴로지는 한 단계씩, 라이브러리 없이 (§4.11).</strong> 연관 CI를 처음부터 깊게 펼치면 큰 CMDB에서 응답과 그림이 감당할 수 없이 커지므로, 서버는 한 단계(관계 최대 200건)와 노드별 전체 관계 수만 주고 화면이 + 로 더 펼친다. 그래프 그리기 라이브러리 대신 SVG와 층 배치 함수를 직접 구현했다 (npm 의존성 추가 없음).</li>
+<li><strong>가입 인증번호는 itsm-core가 직접 보낸다 (§12.4.1).</strong> Keycloak의 이메일 인증은 계정을 만든 뒤에 하므로 &quot;인증한 뒤에 계정 생성&quot; 요구를 맞출 수 없다. 알림 서비스(Kafka·아웃박스)를 거치면 번호가 큐·표에 남으므로 별도 SMTP 계정(<code>svc_core</code>)으로 바로 보낸다. 남은 시간은 서버가 준 유효 초를 기준으로 화면에서 세어 PC 시계 차이에 흔들리지 않는다.</li>
+<li><strong>가입자 기본 역할 제거.</strong> Keycloak은 새 사용자에게 <code>default-roles-itsm</code> 묶음을 자동으로 준다(시드 사용자에게는 없음). 가입자는 <code>end-user</code>만 가져야 하므로 생성 직후 뺀다.</li>
+<li><strong>양식 항목 순서는 <code>x-order</code>.</strong> PostgreSQL <code>jsonb</code>는 키 순서를 보존하지 않아 관리 화면에서 정한 순서가 신청 화면에서 섞였다. 양식에 <code>x-order</code> 배열을 두고 편집기·신청 화면·검증이 같이 쓴다.</li>
+<li><strong>워크플로는 데이터, 티켓에는 사본 (§6.4).</strong> 카탈로그 항목별 승인 정책·이행 설정(V15까지)을 워크플로 정의로 옮겼다(V16이 기존 항목을 <code>SR_&lt;코드&gt;</code> 워크플로로 변환). 티켓이 생길 때 정의를 복사하므로 관리자가 바꿔도 진행 중 티켓의 규칙이 바뀌지 않는다.</li>
+<li><strong>장애 게이트는 기존 사용감을 지킨다 (§7.1.1).</strong> 완료 조건이 없는 단계는 상태 변경과 함께 끝나므로 기본 정의에서는 이전과 같은 버튼 흐름이다. 시스템 전이(연쇄 해결·자동 종료)는 게이트로 막지 않고 생략으로 기록한다 (자동 처리가 멈추지 않게). 승인 구간의 반려는 요청 반려, 작업 뒤 승인의 반려는 그 단계 재작업이다.</li>
 </ol>
 <h3 id="194-검증-결과-2026-12-20-개발-pc">19.4 검증 결과 (2026-12-20, 개발 PC)</h3>
 <div class="tw"><table>
@@ -6355,33 +6807,33 @@ postchecks:
 </thead>
 <tbody>
 <tr>
-<td>단위 테스트 (<code>./gradlew test</code>)</td>
-<td>60건 통과</td>
-<td>조직 관리 규칙(협력사 경계·보고 라인 순환·변경 전 토큰 판정), 위험 점수·작업창, 승인 계획, SOP 파라미터·표준 변경 범위·정의 검증·버전 범위, 비밀정보 탐지·Markdown 안전 렌더링, 업무시간 SLA, KPI 비율·가용률, 이벤트 서명·정규화, 알림</td>
+<td>단위 테스트 (<code>./gradlew test</code>, 포털 <code>npm test</code>)</td>
+<td>76건 + 35건 통과</td>
+<td>조직 관리 규칙(협력사 경계·보고 라인 순환·변경 전 토큰 판정), 워크플로 정의 검증(구간·담당·조건·작업·완료 조건, 양식과 조건 일치, 실행 판단), 카탈로그 양식 검증(ReDoS), 가입 규칙(형식·예약 이름·암호 복잡도), 위험 점수·작업창, SOP 파라미터·표준 변경 범위·정의 검증·버전 범위, 비밀정보 탐지·Markdown 안전 렌더링, 업무시간 SLA, KPI 비율·가용률, 이벤트 서명·정규화, 알림. 포털: 토폴로지 배치, 양식·워크플로 초안 ↔ 저장 형식, 단계 상자 계산, 가입 검사</td>
 </tr>
 <tr>
 <td>기능 시나리오 (<code>e2e-features.py</code>)</td>
-<td>187/187</td>
-<td>CMDB·수집 조정·SOP 수명주기·정상/표준 변경·배포·동결·문제·지식·KPI·감사·알림, 조직 관리 33항목(팀 범위 권한·직무 분리·협력사 경계·이동·팀장 지정·새 토큰 반영·보고 라인 순환·감사·알림·원상 복구)</td>
+<td>288/288</td>
+<td>CMDB·수집 조정·SOP 수명주기·정상/표준 변경·배포·동결·문제·지식·KPI·감사·알림, 조직 관리 33항목, CMDB 탐색기 14항목, 카탈로그 관리 23항목(권한·검증·워크플로 참조·조건부 승인 생략·버전 충돌·사용 중지·시스템 항목 보호·분류), 회원가입(중복·복잡도·인증번호·잠금·재발송·end-user 로그인), 워크플로 42항목(관리 권한·검증·장애 게이트·체크리스트·메모·승인·반려 재작업·재오픈·되돌림·직무 분리·우선순위 조건 생략·정의 고정·SR 순차 태스크·태스크 취소 시 직접 완료·DB 권한 수동 확인 단계·삭제 규칙·감사)</td>
 </tr>
 <tr>
 <td>종단 간 점검 (<code>smoke-e2e.sh</code>)</td>
-<td>83/83</td>
-<td>인증·티켓·Outbox·Kafka·메일, DB 권한·해시 체인 변조 탐지, PKCE 사용자 흐름, 이벤트 서명, 이벤트 → 인시던트 자동 발행·해소, DLQ</td>
+<td>85/85</td>
+<td>인증·티켓·Outbox·Kafka·메일, DB 권한·해시 체인 변조 탐지, PKCE 사용자 흐름, 이벤트 서명, 이벤트 → 인시던트 자동 발행·해소, DLQ, 회원가입 공개 API</td>
 </tr>
 <tr>
 <td>기본값 통제 (<code>verify-hardening.sh</code>)</td>
-<td>71/71</td>
-<td>§12.15.6 (조직 관리 서비스 계정 권한 범위 포함)</td>
+<td>75/75</td>
+<td>§12.15.6 (조직 관리 서비스 계정 권한 범위, 가입 메일 계정·인증번호 키 포함)</td>
 </tr>
 <tr>
-<td>포털 (<code>npm run typecheck</code>, <code>npm run build</code>, 브라우저 시나리오 8개)</td>
-<td>오류 0, 8/8</td>
-<td>조직 관리(관리자 팀·사용자 화면 저장·복구, 팀장 화면 범위), 카탈로그 신청 → 승인함 승인, RFC 작성·위험평가, 변경 일정, 지식 편집·개정 비교, CI 상세·품질, 감사 무결성, 이벤트·알림함. 실제 로그인(PKCE)으로 수행</td>
+<td>포털 (<code>npm run typecheck</code>, <code>npm run build</code>, 브라우저 시나리오 13개)</td>
+<td>오류 0, 13/13</td>
+<td>워크플로 관리(장애·서비스 요청 편집기, 미리보기), 카탈로그 관리(항목 편집·워크플로 요약·신청서 미리보기), 티켓 처리 단계 상자와 현재 단계 패널(체크리스트·메모 → 완료 → 이행 완료, 400px 폭), 회원가입(인증번호 메일 → 가입 → 로그인), CMDB 탐색기(유형 트리·검색·키보드, 두 번 눌러 토폴로지, + 로 3단계 펼치기, 노드 끌기·확대·처음 상태로, 이름표 겹침 0, 400px 폭), 조직 관리(관리자 팀·사용자 화면 저장·복구, 팀장 화면 범위), 카탈로그 신청 → 승인함 승인, RFC 작성·위험평가, 변경 일정, 지식 편집·개정 비교, CI 상세·품질, 감사 무결성, 이벤트·알림함. 실제 로그인(PKCE)으로 수행</td>
 </tr>
 </tbody>
 </table></div>
-<p>시험 중 발견해 수정한 결함: 변경 일정 조회 500(집계 타입 변환), KPI 조회 500(NULL 단일 결과), 지식 문서 모든 수정 409(V10), 수집 시 CI 버전 증가(V11), 토큰 형식 비밀정보 미탐지, 빈 감사 로그 앵커 오류, 선택 플래그 누락 시 400, SOP 실행 트리거 NULL 우회(V12), 변경 일정 SOP 진행률 100% 초과(반복 단계 항목 수 미반영), Keycloak 관리 API가 서비스 계정 토큰을 401로 거부(aud에 관리 API 주소 필요 → <code>kc-admin-api</code> 범위).</p>
+<p>시험 중 발견해 수정한 결함: 변경 일정 조회 500(집계 타입 변환), KPI 조회 500(NULL 단일 결과), 지식 문서 모든 수정 409(V10), 수집 시 CI 버전 증가(V11), 토큰 형식 비밀정보 미탐지, 빈 감사 로그 앵커 오류, 선택 플래그 누락 시 400, SOP 실행 트리거 NULL 우회(V12), 변경 일정 SOP 진행률 100% 초과(반복 단계 항목 수 미반영), Keycloak 관리 API가 서비스 계정 토큰을 401로 거부(aud에 관리 API 주소 필요 → <code>kc-admin-api</code> 범위), CI 유형 필터 조회 SQL 구문 오류(텍스트 블록 끝 공백 제거로 <code>ORDER BY</code> 뒤가 붙음), 토폴로지에서 층을 건너뛰는 관계선이 중간 노드 카드를 가로지름(사이 층 빈 자리 배치로 수정), 가입자가 Keycloak 기본 역할 묶음을 받음(생성 직후 제거), 인증번호 남은 시간이 PC 시계에 따라 어긋남(서버 유효 초 기준), 양식 항목 순서가 저장 후 섞임(<code>jsonb</code> → <code>x-order</code>), 승인 반려 사유가 없으면 &quot;반려: null&quot;로 기록, 워크플로 조건이 장애에 없는 우선순위 P5를 허용, 단계 작업자의 승인함에 본인이 결정할 수 없는 승인이 보임, 서비스 요청 접수 이력에 빈 &quot;우선순위 , 배정 그룹&quot; 표시.</p>
 <hr />
 <h2 id="부록-a-핵심-데이터-모델">부록 A. 핵심 데이터 모델</h2>
 <h3 id="a1-erd-핵심-엔티티">A.1 ERD (핵심 엔티티)</h3>
