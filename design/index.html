@@ -72,7 +72,7 @@ footer .in{max-width:1240px;margin:0 auto}
 </head>
 <body>
 <div class="top"><a class="brand" href="../">ITSM 운영지원 시스템</a>
-<nav aria-label="사이트"><a href="../">소개</a><a href="../manual/">운영 매뉴얼</a><a href="./" aria-current="page">설계서</a></nav></div>
+<nav aria-label="사이트"><a href="../">소개</a><a href="../manual/">운영 매뉴얼</a><a href="../deploy/">배포 절차</a><a href="./" aria-current="page">설계서</a></nav></div>
 <header><div class="in">
 <span class="tab">설계서 v0.4 · 2026-12-20</span>
 <h1>ITIL 4 기반 IT 서비스 운영지원 시스템(ITSM) 설계서</h1>
@@ -157,7 +157,7 @@ footer .in{max-width:1240px;margin:0 auto}
 <tr>
 <td>v0.4.2</td>
 <td>2026-12-20</td>
-<td>회원가입 이메일의 회사 메일 도메인 제한을 없애고 주소 형식과 끝자리(<code>.com</code>·<code>.co.kr</code>)만 검사(§12.4.1, §19.3 결정 15). 개발 Mailpit 수신 도메인 제한을 없애고, 실제 메일함 전달(SMTP relay)을 선택 설정으로 추가: <code>set-smtp-relay.py</code>, 테스트 도메인 수신자 차단·STARTTLS/TLS 강제, 꺼짐·켜짐 상태별 점검(§12.15)</td>
+<td>회원가입 이메일의 회사 메일 도메인 제한을 없애고 주소 형식과 끝자리(<code>.com</code>·<code>.co.kr</code>)만 검사(§12.4.1, §19.3 결정 15). 개발 Mailpit 수신 도메인 제한을 없애고, 실제 메일함 전달(SMTP relay)을 선택 설정으로 추가: <code>set-smtp-relay.py</code>, 테스트 도메인 수신자 차단·STARTTLS/TLS 강제, 꺼짐·켜짐 상태별 점검(§12.15). 폐쇄망 온프레미스 운영환경 배포 절차서(<code>docs/deploy/index.html</code>) 추가: 운영 메일은 앱 전용 SMTP 릴레이로만 보낸다(§11.8), 다중 인스턴스 제약(§19.2)</td>
 <td></td>
 </tr>
 </tbody>
@@ -4067,6 +4067,7 @@ postchecks:
 <li><strong>링크</strong>: 알림 링크는 포털로 연결되며 SSO 로그인이 필요하다. 로그인 없이 내용을 보여주는 링크는 만들지 않는다.</li>
 <li><strong>메신저 액션 버튼</strong>: 플랫폼 요청 서명을 검증하고, 메신저 사용자 ID와 IdP 계정 매핑을 확인한다. 고위험 승인은 버튼으로 처리하지 않고 포털 재인증으로 유도한다.</li>
 <li><strong>피싱 방지</strong>: 발신 도메인을 고정하고 DMARC를 <code>p=reject</code>로 운영한다. 사용자 교육 시 공식 발신 주소와 링크 도메인을 안내한다.</li>
+<li><strong>운영 메일 경로</strong>: 앱(notification-service, 가입 인증 메일의 itsm-core)은 메일 영역의 앱 전용 SMTP 릴레이에만 보내고, 릴레이만 사내 메일 시스템으로 전달한다. 릴레이는 제출 포트에서 STARTTLS 필수(TLS 1.2 이상, TLS 안에서만 인증), 서비스별 계정 인증, 계정당 발신 주소 고정(<code>reject_sender_login_mismatch</code>), 수신 도메인 허용 표(사내 도메인만), 오픈 릴레이 금지, 출발 주소별 속도·수신자 수·크기 제한, SMTP 스머글링 대응(<code>smtpd_forbid_bare_newline</code>), <code>VRFY</code> 끄기와 배너 버전 숨김을 적용하고, 사내 메일 서버로는 인증서를 검증해 전달한다. 앱은 STARTTLS 필수·서버 인증서 호스트 이름 검증, 수신자 허용 패턴(<code>itsm.notification.allowed-recipient-pattern</code>)으로 두 겹 막고, 앱 영역에서 메일 포트로 나가는 연결은 릴레이만 허용한다. 구성과 점검표는 운영환경 배포 절차서(<code>docs/deploy/index.html</code>) 5장에 있다.</li>
 </ul>
 <hr />
 <h2 id="12-보안-아키텍처">12. 보안 아키텍처</h2>
@@ -6793,6 +6794,14 @@ postchecks:
 <td>시험 잔여 데이터</td>
 <td>e2e가 만든 카탈로그 항목·워크플로·티켓이 개발 DB에 남는다 (사용 중지 상태, 이름에 E2E)</td>
 </tr>
+<tr>
+<td>다중 인스턴스</td>
+<td>한 대 실행 기준으로 검증했다. itsm-core 예약 작업 14개 중 Outbox 발행·SLA 경고만 행 잠금(<code>SKIP LOCKED</code>)으로 중복을 막고 나머지는 리더 잠금이 없다(인스턴스별로 끄는 설정도 없음). event-gateway 재전송 거부 캐시는 프로세스 메모리. 가입 인증번호 키가 비면 프로세스마다 임시 키를 쓴다. 두 대 운영 전에 리더 잠금·공유 캐시·공통 키가 필요하다</td>
+</tr>
+<tr>
+<td>운영 배포 산출물</td>
+<td>개발 compose만 있다. 앱 컨테이너 이미지 정의, Kubernetes 배포 정의, 운영 realm, 운영 설정(<code>application-prod.yml</code>), 운영판 기본값 점검 스크립트는 운영 배포 절차서 1단계에서 만든다</td>
+</tr>
 </tbody>
 </table></div>
 <h3 id="193-구현-중-확정한-설계-결정-리뷰-요청">19.3 구현 중 확정한 설계 결정 (리뷰 요청)</h3>
@@ -7541,7 +7550,7 @@ CREATE TABLE ticket_kb_ref (
 </article>
 </div>
 <footer><div class="in"><p>ITSM 운영지원 시스템 설계서 v0.4 (2026-12-20). 원본은 Markdown(<a href="ITSM_System_Design.md">ITSM_System_Design.md</a>)이며 이 페이지는 그 내용을 그대로 변환한 것입니다. 시험 수치는 개발 PC에서 실행한 결과입니다.</p>
-<p><a href="../">소개</a> · <a href="../manual/">운영 매뉴얼</a></p></div></footer>
+<p><a href="../">소개</a> · <a href="../manual/">운영 매뉴얼</a> · <a href="../deploy/">운영환경 배포 절차</a></p></div></footer>
 <a class="fab" href="#목차">목차</a>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 <script>

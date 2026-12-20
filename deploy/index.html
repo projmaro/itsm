@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ITSM 운영환경 배포 절차</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23e3120b%27/%3E%3C/svg%3E">
+<meta name="description" content="폐쇄망 온프레미스에 ITIL 4 기반 ITSM 운영환경을 구축하는 배포 절차서. 설치할 소프트웨어 목록과 버전, 반입·기반·데이터 계층·애플리케이션 설치 순서, 앱 전용 SMTP 메일 릴레이(Postfix) 구축과 SMTP 보안 취약점 대응 설정, 오픈 전 검증과 Go/No-Go, 하이퍼케어까지 단계별로 정리했다. 흰 바탕에 붉은 탭과 규칙선의 문서형 페이지로 영역 구성도와 설정 예시 복사 버튼이 있다. 배포 가이드, 구축 절차서, 운영 전환 계획.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#4b5761,#a9b7c0);--red:light-dark(#e3120b,#ff5a4c);--sl:light-dark(#2e6f8e,#86bdd6);--pan:light-dark(#e3ecf0,#172832);--rule:light-dark(#cdd7dc,#2b3d48);--code:light-dark(#f4f7f8,#0b1317)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4","Noto Serif KR",Georgia,serif;font-weight:700;line-height:1.12;margin:0;word-break:keep-all;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:10px}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:76ch}
+a{color:var(--sl)}
+code{font:14px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto;padding:14px 16px;background:var(--code);border:1px solid var(--rule);border-radius:4px}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal;white-space:pre}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-top:1px solid var(--rule)}
+.in{max-width:1240px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;margin-bottom:18px}
+.lead{font-size:19px;color:var(--mut);max-width:66ch;margin:14px 0 0}
+.note{border-left:3px solid var(--sl);background:var(--pan);padding:10px 14px;margin:14px 0;max-width:90ch}
+.warn{border-left:3px solid var(--red);background:var(--pan);padding:10px 14px;margin:14px 0;max-width:90ch}
+.note p,.warn p{margin:4px 0}.warn ul,.note ul{margin:4px 0;padding-left:20px}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px 0;white-space:nowrap}
+.scroll a{flex:none;text-decoration:none;color:var(--ink);border:1px solid var(--rule);padding:8px 12px;font-size:14.5px;min-height:40px;display:flex;align-items:center}
+.scroll a:hover,.scroll a:focus-visible{border-color:var(--red);color:var(--red)}
+@media(min-width:900px){nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}}
+nav.toc{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+/* 첫 화면: 여섯 단계 */
+.road{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:30px;border-top:3px solid var(--ink)}
+.road>div{padding:16px 14px 18px 0;border-right:1px solid var(--rule)}
+.road>div+div{padding-left:14px}
+.road>div:last-child{border-right:0}
+.road b{display:block;font-family:"Source Serif 4","Noto Serif KR",serif;font-size:21px;margin-bottom:4px}
+.road .t{color:var(--red);font-weight:700;font-size:14px}
+.road ul{margin:8px 0 0;padding-left:18px;font-size:14.5px}
+.road li{margin:2px 0}
+@media(max-width:1100px){.road{grid-template-columns:repeat(3,minmax(0,1fr))}.road>div:nth-child(3){border-right:0}.road>div:nth-child(4){padding-left:0}.road>div:nth-child(n+4){border-top:1px solid var(--rule)}}
+@media(max-width:560px){.road{grid-template-columns:minmax(0,1fr)}.road>div{border-right:0!important;padding-left:0!important;border-top:1px solid var(--rule)}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+/* 표 */
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:700;border-bottom:2px solid var(--ink);white-space:nowrap}
+td code{font-size:13px}
+/* 단계 */
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0}
+ol.steps>li{counter-increment:s;position:relative;padding:8px 0 10px 44px;border-bottom:1px solid var(--rule);max-width:none}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:8px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;display:grid;place-items:center}
+ol.steps>li p{margin:4px 0}
+ol.steps>li ul{margin:4px 0;padding-left:20px}
+.who{display:inline-block;font-size:13.5px;font-weight:600;color:var(--sl);border:1px solid var(--sl);padding:0 7px;border-radius:3px;margin:0 4px 2px 0;white-space:nowrap}
+.code{position:relative;margin:10px 0;max-width:110ch}
+.copy{position:absolute;top:6px;right:6px;font:600 13px Inter,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:6px 10px;min-height:34px;cursor:pointer;border-radius:3px}
+.copy:hover,.copy:focus-visible{border-color:var(--red);color:var(--red)}
+.code pre{padding-right:70px}
+.cap{font-size:14px;color:var(--mut);margin:4px 0 0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+figure{margin:18px 0}
+figcaption{font-size:14px;color:var(--mut);margin-top:6px;max-width:90ch}
+svg text{font-family:Inter,"Noto Sans KR",sans-serif}
+.arch{width:100%;min-width:760px;height:auto;max-width:1100px;display:block}
+.archw{overflow-x:auto}
+.ok{color:var(--sl);font-weight:700}
+.no{color:var(--red);font-weight:700}
+.big{font-family:"Source Serif 4","Noto Serif KR",serif;font-size:30px;font-weight:700;line-height:1}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:3px solid var(--ink);margin:18px 0}
+.facts>div{padding:12px 14px 14px 0;border-right:1px solid var(--rule)}.facts>div+div{padding-left:14px}.facts>div:last-child{border-right:0}
+.facts span{display:block;font-size:14.5px;color:var(--mut);margin-top:6px}
+@media(max-width:820px){.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.facts>div:nth-child(2){border-right:0}.facts>div:nth-child(3){padding-left:0}.facts>div:nth-child(n+3){border-top:1px solid var(--rule)}}
+.timeline{list-style:none;padding:0;margin:14px 0;border-left:3px solid var(--ink)}
+.timeline li{position:relative;padding:6px 0 12px 22px;max-width:none}
+.timeline li::before{content:"";position:absolute;left:-8px;top:12px;width:13px;height:13px;border-radius:50%;background:var(--bg);border:3px solid var(--red)}
+.timeline b{display:inline-block;min-width:76px;color:var(--red)}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--mut)}.stack td:empty{display:none}}
+@media print{nav.toc,.copy{display:none}.band{padding-block:18px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="border-top:0">
+<div class="in">
+<span class="tab">운영환경 배포 절차 · 폐쇄망 온프레미스 · 설계서 v0.4.2 기준</span>
+<h1>폐쇄망 운영환경은 여섯 단계로 세우고, 보안 점검에서 치명·높음이 남으면 열지 않습니다</h1>
+<p class="lead">인터넷이 없는 사내망에 ITSM을 올릴 때 설치할 소프트웨어, 설치 순서와 설정, 메일 서버, 오픈 전 검증과 오픈 당일 절차를 한 곳에 모았습니다. 원칙은 셋입니다. 바깥에서 빌드·검사·서명한 묶음만 들여오고, 비밀 금고와 데이터 계층을 먼저 세운 뒤 앱을 올리며, 모든 연결은 TLS와 서비스별 계정으로 묶습니다.</p>
+<div class="road" aria-label="배포 단계">
+  <div><span class="t">D-60 · 1</span><b>준비</b><ul><li>결정 항목 확정</li><li>서버·망·인증서 신청</li><li>운영 산출물 작성</li></ul></div>
+  <div><span class="t">D-45 · 2</span><b>반입</b><ul><li>외부 빌드·SBOM</li><li>취약점 검사·서명</li><li>반입 심의·내부 적재</li></ul></div>
+  <div><span class="t">D-35 · 3</span><b>기반</b><ul><li>OS 하드닝·NTP</li><li>DNS·인증서·방화벽</li><li>레지스트리·Kubernetes</li></ul></div>
+  <div><span class="t">D-25 · 4</span><b>데이터·보안</b><ul><li>OpenBao·PostgreSQL</li><li>Kafka·OpenSearch·Valkey</li><li>S3·Keycloak·SMTP</li></ul></div>
+  <div><span class="t">D-15 · 5</span><b>앱·검증</b><ul><li>마이그레이션·앱 배포</li><li>초기 데이터·연동</li><li>기능·성능·보안·복구 시험</li></ul></div>
+  <div><span class="t">D-day · 6</span><b>오픈</b><ul><li>Go/No-Go 판정</li><li>전환·롤백 기준</li><li>하이퍼케어 30일</li></ul></div>
+</div>
+<div class="warn" style="margin-top:22px">
+<p><b>먼저 알아 둘 것: 저장소에는 개발 구성만 있습니다.</b> 지금 저장소의 <code>infra/docker-compose.yml</code>과 점검 스크립트는 개발 PC 전용입니다. 운영에 필요한 아래 산출물은 아직 없으므로 1단계에서 만듭니다.</p>
+<ul>
+<li>앱 컨테이너 이미지 정의 4종(itsm-core·event-gateway·event-normalizer·notification-service)과 포털 nginx 이미지</li>
+<li>Kubernetes 배포 정의(Helm 차트 또는 매니페스트)와 서비스별 운영 설정 <code>application-prod.yml</code></li>
+<li>운영용 Keycloak realm(개발 realm의 시험 사용자 19명과 <code>itsm-dev-cli</code> 클라이언트를 뺀 것)</li>
+<li>운영용 기본값 통제 점검 스크립트(<code>verify-hardening.sh</code>는 개발 compose 전용)와 2027년 이후 공휴일</li>
+<li>두 대 이상 운영을 위한 코드 보완: itsm-core 예약 작업 리더 잠금, event-gateway 재전송 캐시 공유</li>
+</ul>
+</div>
+<p class="cap">예시의 <code>corp.example</code>, <code>10.20.x.x</code>, 서버 이름은 자리표시 값입니다. 버전은 개발 PC에서 검증한 버전이며, 표시가 없는 제품은 조직 표준 지원 버전을 씁니다.</p>
+</div>
+</header>
+
+<nav class="toc" aria-label="목차"><div class="in scroll">
+<a href="#arch">목표 구성</a><a href="#sw">설치 대상</a><a href="#prep">1. 준비</a><a href="#import">2. 반입</a><a href="#base">3. 기반</a><a href="#data">4. 데이터·보안</a><a href="#smtp">5. SMTP 메일</a><a href="#app">6. 앱 배포</a><a href="#verify">7. 검증</a><a href="#open">8. 오픈</a><a href="#run">9. 운영</a><a href="#gaps">부록</a>
+</div></nav>
+
+<!-- ============================================================ 목표 구성 -->
+<section class="band" id="arch"><div class="in">
+<h2>사용자 요청은 DMZ를, 이벤트는 이벤트 영역을, 메일은 메일 영역을 지나며 데이터는 데이터 영역 밖으로 나가지 않습니다</h2>
+<p>설계서 §12.3의 영역 구분을 그대로 씁니다. 영역 사이는 기본 차단이고 아래 표의 흐름만 엽니다. 앱은 Kubernetes(설계서 §16 권장)에, 상태를 가진 데이터 계층은 전용 VM에 둡니다.</p>
+<figure class="archw">
+<svg class="arch" viewBox="0 0 1100 600" role="img" aria-label="운영 영역 구성도: 사용자망에서 DMZ를 거쳐 앱 영역으로, 수집기에서 이벤트 영역으로, 앱에서 메일 영역의 릴레이를 거쳐 사내 메일 시스템으로 가고, 앱과 이벤트 게이트웨이만 데이터 영역에 접근한다">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mut)"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker>
+  </defs>
+  <g font-size="12.5" fill="var(--ink)">
+  <!-- 영역 -->
+  <g fill="none" stroke="var(--mut)" stroke-width="1.3" stroke-dasharray="5 4">
+    <rect x="20" y="40" width="160" height="120"/><rect x="220" y="40" width="170" height="260"/>
+    <rect x="430" y="40" width="260" height="260"/><rect x="430" y="340" width="260" height="120"/>
+    <rect x="730" y="40" width="350" height="420"/><rect x="20" y="500" width="370" height="80"/>
+    <rect x="430" y="500" width="260" height="80"/><rect x="730" y="500" width="350" height="80"/>
+  </g>
+  <rect x="220" y="340" width="170" height="120" fill="none" stroke="var(--red)" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <rect x="20" y="340" width="160" height="120" fill="none" stroke="var(--red)" stroke-width="1.3"/>
+  <g font-weight="700" font-size="13">
+    <text x="28" y="58">사용자망</text><text x="228" y="58">DMZ</text><text x="438" y="58">앱 영역 · Kubernetes</text>
+    <text x="438" y="358">이벤트 영역</text><text x="738" y="58">데이터 영역 · 전용 VM</text>
+    <text x="228" y="358" fill="var(--red)">메일 영역</text><text x="28" y="358" fill="var(--red)">사내 메일 (기존)</text>
+    <text x="28" y="518">관리망</text><text x="438" y="518">수집 영역</text><text x="738" y="518">백업 영역</text>
+  </g>
+  <!-- 구성요소 -->
+  <g fill="var(--pan)" stroke="var(--rule)">
+    <rect x="36" y="80" width="128" height="50"/>
+    <rect x="236" y="80" width="138" height="50"/><rect x="236" y="150" width="138" height="50"/>
+    <rect x="446" y="80" width="112" height="50"/><rect x="566" y="80" width="112" height="50"/>
+    <rect x="446" y="150" width="112" height="50"/><rect x="566" y="150" width="112" height="50"/>
+    <rect x="446" y="220" width="112" height="50"/>
+    <rect x="446" y="380" width="232" height="50"/>
+    <rect x="746" y="80" width="158" height="50"/><rect x="912" y="80" width="158" height="50"/>
+    <rect x="746" y="200" width="158" height="50"/><rect x="912" y="200" width="158" height="50"/>
+    <rect x="746" y="320" width="158" height="50"/><rect x="912" y="320" width="158" height="50"/>
+    <rect x="36" y="380" width="128" height="50"/>
+  </g>
+  <rect x="236" y="380" width="138" height="50" fill="var(--pan)" stroke="var(--red)" stroke-width="1.5"/>
+  <g text-anchor="middle">
+    <text x="100" y="101">사용자 PC</text><text x="100" y="118" fill="var(--mut)" font-size="11.5">브라우저</text>
+    <text x="305" y="101">L4 VIP · WAF</text><text x="305" y="118" fill="var(--mut)" font-size="11.5">443 단일 입구</text>
+    <text x="305" y="171">리버스 프록시</text><text x="305" y="188" fill="var(--mut)" font-size="11.5">TLS 종단 · nginx</text>
+    <text x="502" y="101">포털</text><text x="502" y="118" fill="var(--mut)" font-size="11.5">nginx 정적</text>
+    <text x="622" y="101">Keycloak ×2</text><text x="622" y="118" fill="var(--mut)" font-size="11.5">SSO · MFA</text>
+    <text x="502" y="171">itsm-core ×2</text><text x="502" y="188" fill="var(--mut)" font-size="11.5">API · 규칙</text>
+    <text x="622" y="171">notification ×2</text><text x="622" y="188" fill="var(--mut)" font-size="11.5">메일 발송</text>
+    <text x="502" y="241">normalizer ×2</text><text x="502" y="258" fill="var(--mut)" font-size="11.5">이벤트 정규화</text>
+    <text x="562" y="401">event-gateway ×2</text><text x="562" y="418" fill="var(--mut)" font-size="11.5">mTLS + HMAC 서명 검증</text>
+    <text x="825" y="101">PostgreSQL 18</text><text x="825" y="118" fill="var(--mut)" font-size="11.5">주 + 대기 · PITR</text>
+    <text x="991" y="101">Kafka 4.4 ×3</text><text x="991" y="118" fill="var(--mut)" font-size="11.5">KRaft · SASL_SSL</text>
+    <text x="825" y="221">OpenSearch 3.10 ×3</text><text x="825" y="238" fill="var(--mut)" font-size="11.5">nori · 보안 플러그인</text>
+    <text x="991" y="221">Valkey 9.2</text><text x="991" y="238" fill="var(--mut)" font-size="11.5">ACL · TLS · Sentinel</text>
+    <text x="825" y="341">객체 저장소</text><text x="825" y="358" fill="var(--mut)" font-size="11.5">S3 · Object Lock</text>
+    <text x="991" y="341">OpenBao 2.7 ×3</text><text x="991" y="358" fill="var(--mut)" font-size="11.5">비밀 금고 · Raft</text>
+    <text x="305" y="401">SMTP 릴레이 ×2</text><text x="305" y="418" fill="var(--mut)" font-size="11.5">Postfix · 앱 전용</text>
+    <text x="100" y="401">그룹웨어 메일</text><text x="100" y="418" fill="var(--mut)" font-size="11.5">사용자 메일함</text>
+    <text x="205" y="545" font-size="12">PAM·Bastion · Harbor · 모니터링</text><text x="205" y="563" font-size="12" fill="var(--mut)">로그·SIEM · NTP · DNS · 내부 CA</text>
+    <text x="560" y="545" font-size="12">감시 도구 · 수집기</text><text x="560" y="563" font-size="12" fill="var(--mut)">수집기별 인증서·서명 키</text>
+    <text x="905" y="545" font-size="12">백업 저장소</text><text x="905" y="563" font-size="12" fill="var(--mut)">불변 사본 1 + 원격지 1</text>
+  </g>
+  <!-- 흐름 -->
+  <g fill="none" stroke="var(--mut)" stroke-width="1.6" marker-end="url(#a)">
+    <line x1="164" y1="105" x2="234" y2="105"/>
+    <line x1="305" y1="130" x2="305" y2="148"/>
+    <line x1="374" y1="175" x2="428" y2="175"/>
+    <line x1="690" y1="175" x2="744" y2="175"/>
+    <line x1="560" y1="500" x2="560" y2="434"/>
+    <line x1="690" y1="405" x2="744" y2="345"/>
+    <line x1="905" y1="460" x2="905" y2="498"/>
+  </g>
+  <g fill="none" stroke="var(--red)" stroke-width="1.8" marker-end="url(#r)">
+    <polyline points="502,300 502,320 305,320 305,378"/>
+    <line x1="236" y1="405" x2="166" y2="405"/>
+    <line x1="100" y1="380" x2="100" y2="134"/>
+  </g>
+  <g font-size="11.5" fill="var(--mut)">
+    <text x="200" y="98" text-anchor="middle">HTTPS</text><text x="402" y="168" text-anchor="middle">HTTPS</text>
+    <text x="694" y="168">TLS</text><text x="566" y="478">mTLS</text>
+    <text x="740" y="396">SASL_SSL</text><text x="912" y="484">백업</text>
+  </g>
+  <g font-size="11.5" fill="var(--red)">
+    <text x="404" y="314" text-anchor="middle">10587 · STARTTLS · 계정 인증</text>
+    <text x="200" y="397" text-anchor="middle">TLS</text><text x="200" y="424" text-anchor="middle">검증</text>
+    <text x="106" y="260">메일함</text>
+  </g>
+  </g>
+</svg>
+<figcaption>사용자는 443 한 곳으로만 들어오고, 감시 도구는 이벤트 영역에만 이벤트를 보냅니다. 데이터 영역에는 앱 영역과 event-gateway만 접근합니다. 붉은 선은 메일 경로입니다. 앱은 메일 영역의 릴레이에만 인증해 보내고, 릴레이만 사내 메일 시스템으로 전달합니다. 관리 콘솔(Keycloak 관리, OpenBao, Grafana)은 관리망의 Bastion에서만 엽니다. itsm-core·event-gateway의 ×2는 <a href="#prep">1장</a>의 다중 인스턴스 보완을 마친 뒤의 구성입니다.</figcaption>
+</figure>
+
+<h3>영역 사이에 여는 흐름 (나머지는 모두 차단)</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>#</th><th>출발 → 도착</th><th>포트·프로토콜</th><th>통제</th></tr></thead>
+<tbody>
+<tr><td>F1</td><td>사용자망 → DMZ 프록시</td><td>HTTPS 443</td><td>TLS 1.2 이상, HSTS, WAF, SSO + MFA</td></tr>
+<tr><td>F2</td><td>DMZ 프록시 → 앱 영역(Ingress)</td><td>HTTPS</td><td>내부 CA 인증서, <code>/actuator</code>·관리 경로 차단</td></tr>
+<tr><td>F3</td><td>수집 영역 → event-gateway</td><td>HTTPS 18081 (mTLS)</td><td>수집기별 클라이언트 인증서 + HMAC 서명(±300초, 재전송 거부)</td></tr>
+<tr><td>F4</td><td>앱 영역 → 데이터 영역</td><td>PostgreSQL 15432, Kafka 19092, OpenSearch 19200, Valkey 16379, S3 19000, OpenBao 18200 (모두 TLS)</td><td>서비스별 계정·최소 권한, 슈퍼유저 원격 로그인 거부</td></tr>
+<tr><td>F5</td><td>event-gateway → Kafka</td><td>19092 SASL_SSL</td><td><code>events.raw</code> 쓰기만 허용(ACL)</td></tr>
+<tr><td>F6</td><td>앱 영역 → SMTP 릴레이</td><td>10587 STARTTLS 필수</td><td>계정 인증, 발신 주소 고정, 수신 도메인 제한, 속도 제한 (<a href="#smtp">5장</a>)</td></tr>
+<tr><td>F7</td><td>SMTP 릴레이 → 사내 메일 시스템</td><td>사내 메일 정책(25 또는 587) STARTTLS</td><td>상대 인증서 검증(<code>secure</code>), 그 외 목적지 차단</td></tr>
+<tr><td>F8</td><td>관리망 Bastion → 관리 콘솔·서버</td><td>HTTPS, SSH</td><td>세션 녹화, 작업은 RFC 번호와 연결</td></tr>
+<tr><td>F9</td><td>전 영역 → SIEM, NTP, DNS</td><td>Syslog TLS 6514, 123/UDP, 53</td><td>단방향 로그 전송, 내부 시간·이름 서버만</td></tr>
+<tr><td class="no">차단</td><td>모든 영역 → 인터넷, 사용자망 → 데이터·메일 영역, 릴레이 → 사내 메일 외 목적지</td><td>전체</td><td>폐쇄망. 업데이트는 반입 절차로만</td></tr>
+</tbody></table></div>
+<p class="cap">포트는 개발 구성과 같은 프로젝트 대역을 쓰고(설계서 §12.15 DC-06) 영역 내부 주소에만 바인딩합니다(DC-07). 포트 변경은 보조 수단이고 실제 통제는 방화벽·인증·TLS입니다.</p>
+</div></section>
+
+<!-- ============================================================ 설치 대상 -->
+<section class="band" id="sw"><div class="in">
+<h2>설치 대상은 플랫폼 6종, 데이터·보안 7종, 메일 1종, 애플리케이션 5종입니다</h2>
+<p>버전 열의 굵은 값은 개발 PC에서 기능 시나리오 289항목·종단 점검 85항목·기본값 통제 75항목으로 검증한 버전입니다. 운영은 같은 메이저·마이너 버전으로 시작하고, 보안 패치 릴리스만 올려서 반입합니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>영역</th><th>S/W</th><th>버전</th><th>역할</th><th>운영 최소 구성</th></tr></thead>
+<tbody>
+<tr><td>공통</td><td>RHEL 9 또는 Rocky Linux 9</td><td>조직 표준</td><td>모든 VM의 OS. SELinux enforcing, CIS·KISA 하드닝</td><td>전 서버</td></tr>
+<tr><td>플랫폼</td><td>Kubernetes (RKE2, 오프라인 설치 번들)</td><td>조직 표준 지원 버전</td><td>앱·포털·Keycloak 실행. CIS 프로필, Pod Security <code>restricted</code></td><td>제어 3 + 작업 3</td></tr>
+<tr><td>플랫폼</td><td>Harbor (내부 레지스트리)</td><td>조직 표준</td><td>이미지 보관, 서명 검증, 오프라인 취약점 DB로 스캔</td><td>1 (+백업)</td></tr>
+<tr><td>플랫폼</td><td>내부 패키지 저장소 (dnf 미러)</td><td>-</td><td>OS·Postfix 등 RPM 보안 업데이트 배포</td><td>1</td></tr>
+<tr><td>플랫폼</td><td>nginx 또는 HAProxy + WAF, keepalived</td><td>조직 표준</td><td>DMZ 리버스 프록시·L4 VIP, TLS 종단</td><td>2 (VIP)</td></tr>
+<tr><td>플랫폼</td><td>Prometheus, Alertmanager, Grafana, Loki(또는 로그용 OpenSearch), chrony, 내부 DNS·CA</td><td>조직 표준</td><td>지표·경보·로그, 시간 동기화, 이름·인증서</td><td>관리망</td></tr>
+<tr><td>데이터</td><td>PostgreSQL + pgBackRest</td><td><b>18</b></td><td>업무 DB(<code>itsm</code>), Keycloak DB. WAL 연속 보관으로 시점 복구</td><td>주 1 + 대기 1</td></tr>
+<tr><td>데이터</td><td>Apache Kafka (KRaft)</td><td><b>4.4.0</b></td><td>이벤트·티켓 변경·알림 결과 메시지</td><td>3 (컨트롤러 겸 브로커)</td></tr>
+<tr><td>데이터</td><td>OpenSearch + analysis-nori</td><td><b>3.10.1</b></td><td>지식·티켓 한국어 검색. 개발 이미지(<code>infra/opensearch/Dockerfile</code>)를 바깥에서 빌드해 반입</td><td>3</td></tr>
+<tr><td>데이터</td><td>Valkey + Sentinel</td><td><b>9.2</b></td><td>알림 중복 방지 키</td><td>주 1 + 복제 2, Sentinel 3</td></tr>
+<tr><td>데이터</td><td>S3 호환 객체 저장소 (Object Lock 필수)</td><td>개발 <b>RustFS 1.0.7</b>, 운영 후보 Ceph RGW·RustFS</td><td>감사 로그 체인 머리값 WORM 보관(<code>itsm-audit-worm</code>), 첨부(<code>itsm-attachments</code>)</td><td>4 (이레이저 코딩)</td></tr>
+<tr><td>보안</td><td>OpenBao</td><td><b>2.7.4</b></td><td>DB·Kafka·SMTP 비밀번호, HMAC·OTP 키 보관과 주입</td><td>3 (Raft)</td></tr>
+<tr><td>보안</td><td>Keycloak (+ 테마 <code>itsm</code>)</td><td><b>26.8.3</b></td><td>SSO(OIDC, PKCE), MFA, 역할 19종, 조직(그룹) 원천</td><td>2 (Kubernetes)</td></tr>
+<tr><td>메일</td><td>Postfix + Cyrus SASL</td><td>배포판 패키지 (보안 패치 적용판)</td><td>앱 전용 SMTP 릴레이 (<a href="#smtp">5장</a>)</td><td>2 (VIP)</td></tr>
+<tr><td>앱</td><td>itsm-core</td><td>Spring Boot <b>4.2.1</b>, Java <b>25</b></td><td>업무 규칙·API, Flyway 마이그레이션 <b>V1~V16</b>, 가입 인증 메일</td><td>2 (예약 작업 리더 잠금을 넣은 뒤, 그 전에는 1)</td></tr>
+<tr><td>앱</td><td>event-gateway</td><td>같음</td><td>이벤트 수신, 서명 검증 → <code>events.raw</code></td><td>2 (재전송 캐시 공유 또는 수집기별 고정)</td></tr>
+<tr><td>앱</td><td>event-normalizer</td><td>같음</td><td>정규화·CI 식별 키 → <code>events.normalized</code></td><td>2</td></tr>
+<tr><td>앱</td><td>notification-service</td><td>같음</td><td>티켓 변경 → 수신자별 메일, DLQ</td><td>2</td></tr>
+<tr><td>앱</td><td>포털 (React <b>19</b>, Vite <b>8</b> 빌드 산출물)</td><td>Node <b>24</b>로 빌드</td><td>nginx 비루트 이미지로 정적 제공, 보안 헤더</td><td>2</td></tr>
+</tbody></table></div>
+<p class="cap">개발 구성의 Mailpit, <code>start-dev</code> Keycloak, <code>-dev</code> OpenBao, 평문 SASL Kafka, <code>dev</code>·<code>e2e</code> 프로파일은 운영에 들이지 않습니다(설계서 DC-09).</p>
+
+<h3>서버 사양 시작점</h3>
+<p>설계서 §14의 규모 가정(CI 10만, 연간 티켓 50만, 동시 사용자 1,000, 이벤트 평시 100건/초·버스트 2,000건/초)을 기준으로 한 출발값입니다. 7단계 성능 시험 결과로 확정합니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>서버</th><th>대수</th><th>vCPU / 메모리</th><th>디스크</th></tr></thead>
+<tbody>
+<tr><td>Kubernetes 작업 노드</td><td>3</td><td>8 / 32 GB</td><td>200 GB SSD</td></tr>
+<tr><td>Kubernetes 제어 노드</td><td>3</td><td>4 / 16 GB</td><td>100 GB SSD</td></tr>
+<tr><td>PostgreSQL</td><td>2</td><td>8 / 32 GB</td><td>데이터 500 GB SSD + WAL 별도 볼륨</td></tr>
+<tr><td>Kafka</td><td>3</td><td>4 / 16 GB</td><td>500 GB SSD</td></tr>
+<tr><td>OpenSearch</td><td>3</td><td>8 / 32 GB (힙 16 GB)</td><td>500 GB SSD</td></tr>
+<tr><td>Valkey + Sentinel</td><td>3</td><td>2 / 8 GB</td><td>50 GB</td></tr>
+<tr><td>객체 저장소</td><td>4</td><td>4 / 16 GB</td><td>2 TB (이레이저 코딩)</td></tr>
+<tr><td>OpenBao</td><td>3</td><td>2 / 4 GB</td><td>50 GB SSD</td></tr>
+<tr><td>SMTP 릴레이</td><td>2</td><td>2 / 4 GB</td><td>50 GB (메일 큐)</td></tr>
+<tr><td>DMZ 프록시</td><td>2</td><td>4 / 8 GB</td><td>50 GB</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============================================================ 1. 준비 -->
+<section class="band" id="prep"><div class="in">
+<h2>1. 준비: 코드에 묶인 값과 운영 산출물을 반입 전에 정합니다</h2>
+<p>폐쇄망에서는 반입한 뒤 고치기가 어렵습니다. 아래 결정 중 코드나 빌드에 들어가는 값(SLA 목표, 가입 이메일 끝자리, 포털 로그인 주소)은 반드시 반입 전에 확정합니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>결정 항목</th><th>선택지와 권장</th><th>반영 위치</th></tr></thead>
+<tbody>
+<tr><td>계정 원천</td><td>사내 AD/LDAP를 Keycloak 사용자 연합(읽기 전용)으로 연결하는 것을 권장. 없으면 Keycloak 자체 계정</td><td>운영 realm</td></tr>
+<tr><td>회원가입</td><td>사내 계정을 연합하면 끄기 권장(<code>itsm.signup.enabled: false</code>). 쓰면 가입 이메일 끝자리 규칙(<code>.com</code>·<code>.co.kr</code>, <code>SignupRules.EMAIL_SUFFIXES</code>)이 사내 메일 도메인과 맞는지 확인하고, 다르면 코드를 고쳐 다시 빌드</td><td>운영 설정 · 코드</td></tr>
+<tr><td>서비스 주소</td><td>포털 <code>itsm.corp.example</code>, SSO <code>sso.corp.example</code>, 이벤트 <code>events.corp.example</code>, 메일 릴레이 <code>smtp-relay.corp.example</code></td><td>DNS · 인증서 · 포털 빌드</td></tr>
+<tr><td>메일</td><td>발신 주소(<code>itsm-noreply@corp.example</code>), 사내 메일 시스템 연계 방식, 반송 수신함(<code>postmaster</code>)</td><td>릴레이 · 앱 설정</td></tr>
+<tr><td>업무 시간·SLA</td><td>SLA 목표는 코드 상수, 업무 캘린더·공휴일은 SQL. 2027년 이후 공휴일을 새 마이그레이션으로 추가</td><td>코드 · DB</td></tr>
+<tr><td>보존·백업</td><td>티켓 5년, 감사 로그 3년, 이벤트 원본 90일(설계서 §14). RPO 15분·RTO 4시간, 백업 3-2-1-1-0</td><td>Kafka 보존, 백업 정책</td></tr>
+<tr><td>MFA</td><td>직원 OTP 또는 WebAuthn 필수, 고위험 결재 재인증 수준 <code>accepted-acr: "2"</code></td><td>운영 realm · 운영 설정</td></tr>
+</tbody></table></div>
+<h3>1단계 산출물</h3>
+<ol class="steps">
+<li><p><b>서버·망·인증서 신청</b>: 설치 대상 표의 서버, 영역별 IP, 위 F1~F9 방화벽 규칙, DNS 이름, 내부 CA 서버 인증서(SAN 목록)와 mTLS 클라이언트 인증서(수집기별)를 신청합니다.</p></li>
+<li><p><b>컨테이너 이미지 정의</b>: 앱 4종은 Java 25 JRE 베이스에 비루트 사용자로 실행하고, 포털은 nginx 비루트 이미지에 빌드 산출물과 보안 헤더 설정을 넣습니다. 내부 CA 인증서는 이미지의 Java 신뢰 저장소에 넣습니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>FROM eclipse-temurin:25-jre
+RUN groupadd -r -g 10001 itsm &amp;&amp; useradd -r -u 10001 -g itsm -d /app -s /sbin/nologin itsm
+COPY corp-root-ca.pem /tmp/ca.pem
+RUN keytool -importcert -noprompt -cacerts -storepass changeit -alias corp-root -file /tmp/ca.pem &amp;&amp; rm /tmp/ca.pem
+COPY --chown=10001:10001 app.jar /app/app.jar
+USER 10001
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar", "--spring.profiles.active=prod"]</code></pre></div>
+<p class="cap"><code>changeit</code>은 JDK 기본 신뢰 저장소의 공개 기본값으로, 공개 인증서만 담기므로 비밀이 아닙니다. 비밀값은 이미지에 넣지 않습니다.</p></li>
+<li><p><b>Kubernetes 배포 정의</b>: 서비스별 Deployment(복제 2, PodDisruptionBudget, 자원 한도, 비루트·읽기 전용 루트 파일시스템), 마이그레이션 Job, Ingress, 기본 거부 NetworkPolicy, OpenBao에서 비밀을 주입하는 설정을 만듭니다.</p></li>
+<li><p><b>운영 설정 <code>application-prod.yml</code></b>: 서비스별로 <a href="#app">6장</a>의 키를 채웁니다. 비밀값 자리는 환경 변수 이름만 둡니다.</p></li>
+<li><p><b>운영 realm</b>: <code>infra/keycloak/import/itsm-realm.json</code>에서 시험 사용자 19명과 <code>itsm-dev-cli</code> 클라이언트를 빼고, <code>itsm-portal</code>의 redirect URI·web origin을 <code>https://itsm.corp.example</code>로, <code>sslRequired</code>를 <code>all</code>로 바꾸고, OTP 필수 동작을 켭니다. 역할 19종과 암호 정책은 그대로 둡니다.</p></li>
+<li><p><b>다중 인스턴스 보완 (코드 수정)</b>: 지금 코드는 한 대 실행을 기준으로 검증했습니다. 두 대 이상 띄우기 전에 아래를 고칩니다.</p>
+<ul>
+<li>itsm-core의 예약 작업 14개 중 Outbox 발행과 SLA 경고만 행 잠금(<code>SKIP LOCKED</code>)으로 중복을 막습니다. 결재 독촉, 변경 작업창 초과·긴급 변경 후속, CMDB 노후 점검, 감사 앵커 등 나머지는 여러 대에서 겹쳐 돌 때를 검증하지 않았고, 인스턴스별로 끄는 설정도 없습니다. PostgreSQL advisory lock 기반 리더 잠금을 넣습니다.</li>
+<li>event-gateway의 재전송 거부 캐시는 프로세스 메모리에 있어 다른 파드로 간 재전송은 막지 못합니다. Valkey 공유 캐시로 바꾸거나, L4에서 수집기 출발 주소별로 한 파드에 고정합니다.</li>
+<li>가입 인증번호 키 <code>ITSM_SIGNUP_OTP_KEY</code>는 모든 itsm-core 인스턴스에 같은 값을 넣습니다. 비어 있으면 프로세스마다 임시 키를 만들어, 다른 파드로 간 인증번호 확인이 실패합니다.</li>
+<li>event-normalizer와 notification-service는 Kafka 소비 그룹이 파티션을 나누고, 알림은 Valkey 중복 방지 키로 한 번만 보내므로 두 대로 바로 운영할 수 있습니다.</li>
+</ul></li>
+<li><p><b>운영 점검 스크립트</b>: <code>verify-hardening.sh</code>의 항목(기본 계정 거부, 무인증 거부, 권한 밖 작업 거부, 포트 미게시)을 운영 주소로 바꾼 판을 만듭니다(설계서 DC-10).</p></li>
+</ol>
+</div></section>
+
+<!-- ============================================================ 2. 반입 -->
+<section class="band" id="import"><div class="in">
+<h2>2. 반입: 바깥 빌드 서버에서 만들고 검사한 묶음만, 해시와 서명을 붙여 들여옵니다</h2>
+<ol class="steps">
+<li><p><span class="who">빌드 담당</span><b>태그된 소스로 빌드·시험</b>: 인터넷이 되는 빌드 구역에서 실행합니다. 단위 시험 76건과 포털 시험 35건이 모두 통과해야 다음으로 갑니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>cd backend &amp;&amp; ./gradlew clean build              # bootJar 4종 + 단위 시험 76건
+cd ../frontend &amp;&amp; npm ci
+VITE_OIDC_AUTHORITY=https://sso.corp.example/realms/itsm npm run build   # 포털 주소는 빌드할 때 들어간다
+npm run typecheck &amp;&amp; npm test                      # 포털 시험 35건</code></pre></div></li>
+<li><p><b>이미지 만들기</b>: 앱 4종·포털, OpenSearch(nori 포함, <code>infra/opensearch/Dockerfile</code>), Keycloak(테마 <code>infra/keycloak/themes/itsm</code>를 넣고 <code>kc.sh build</code>로 최적화) 이미지를 만듭니다. 제3자 이미지(PostgreSQL 18, Kafka 4.4.0, Valkey 9.2, OpenBao 2.7.4, 객체 저장소, nginx)는 다이제스트로 고정해 받습니다.</p></li>
+<li><p><b>OS·플랫폼 묶음</b>: RKE2 오프라인 번들, Harbor 오프라인 설치본, Postfix·Cyrus SASL·chrony 등 RPM(<code>dnf download --resolve</code>), 취약점 스캐너 DB 최신본을 받습니다.</p></li>
+<li><p><b>검사</b>: SBOM(CycloneDX) 생성, 이미지·패키지 취약점 검사(Trivy), 비밀정보 검사(gitleaks), 라이선스 확인. 치명·높음 취약점이 있는 이미지는 반입하지 않고 패치판을 다시 받습니다.</p></li>
+<li><p><b>무결성</b>: 모든 파일의 SHA-256 목록을 만들고 이미지는 cosign, 묶음은 GPG로 서명합니다. 반입 신청서에 목록·해시·검사 결과·SBOM을 첨부합니다.</p></li>
+<li><p><span class="who">보안 담당</span><b>반입 심의와 매체 검사</b>: 승인된 망연계 솔루션이나 매체로만 옮기고, 반입 구역에서 악성코드 검사와 해시 대조를 합니다.</p></li>
+<li><p><b>내부 적재</b>: 이미지는 Harbor에 올리고(다이제스트 유지, 서명 검증 정책), RPM은 내부 dnf 저장소에, 스캐너 DB는 Harbor 스캐너에 넣습니다. 이후 모든 설치는 내부 저장소에서만 받습니다.</p></li>
+</ol>
+<div class="note"><p>운영 반입 묶음에는 Flyway 마이그레이션이 itsm-core jar 안에 들어 있습니다. 개발 시드(<code>db/dev</code>)는 <code>dev</code> 프로파일에서만 읽히므로, 운영 프로파일로 실행하면 적재되지 않습니다.</p></div>
+</div></section>
+
+<!-- ============================================================ 3. 기반 -->
+<section class="band" id="base"><div class="in">
+<h2>3. 기반: 시간·이름·인증서를 먼저 맞추고 플랫폼을 올립니다</h2>
+<p>이 시스템은 시각에 민감합니다. 이벤트 서명은 ±300초, 가입 인증번호는 10분, 액세스 토큰은 5분 안에서만 유효하고, 감사 해시 체인은 시각 순서를 기록합니다.</p>
+<ol class="steps">
+<li><p><b>OS 설치와 하드닝</b>: 최소 설치, CIS 또는 KISA 기준 하드닝, SELinux enforcing, 불필요 서비스 제거, SSH는 키 인증과 Bastion 출발만 허용, 로컬 방화벽(firewalld) 기본 차단, 로그를 SIEM으로 전송(rsyslog TLS 6514).</p></li>
+<li><p><b>시간 동기화</b>: 내부 시간 서버를 chrony로 바라보게 하고, 오차 1초 이상이면 경보를 냅니다.</p></li>
+<li><p><b>이름과 인증서</b>: 내부 DNS에 서비스 이름을 등록하고, 내부 CA로 서버 인증서(TLS 1.2 이상)와 수집기·서비스용 클라이언트 인증서를 발급합니다. 개인 키는 파일 권한 600, 만료 60일 전 경보.</p></li>
+<li><p><b>방화벽</b>: 영역 사이 방화벽과 서버 로컬 방화벽 모두에 F1~F9만 엽니다.</p></li>
+<li><p><b>레지스트리·저장소</b>: Harbor(관리자 계정 이름·비밀번호는 무작위, DC-01·02)와 내부 dnf 저장소를 올리고 2단계 묶음을 적재합니다.</p></li>
+<li><p><b>Kubernetes</b>: RKE2를 오프라인 번들로 설치합니다. CIS 프로필, Pod Security <code>restricted</code>, 네임스페이스별 기본 거부 NetworkPolicy, etcd 암호화, 이미지 서명 검증 어드미션 정책(Harbor 외 이미지 거부)을 켭니다.</p></li>
+<li><p><b>관측성·백업 기반</b>: Prometheus·Alertmanager·Grafana, 로그 저장소, 백업 저장소(불변 사본 1개 포함)를 올립니다. ITSM 자신의 장애 경보는 ITSM 티켓이 아니라 별도 경로(당직 문자·메신저)로 보냅니다(설계서 §14).</p></li>
+</ol>
+</div></section>
+
+<!-- ============================================================ 4. 데이터·보안 -->
+<section class="band" id="data"><div class="in">
+<h2>4. 데이터·보안 계층: 비밀 금고를 먼저 세우고, 구성요소마다 서비스별 계정을 따로 둡니다</h2>
+<p>설치 순서는 OpenBao → PostgreSQL → Kafka → OpenSearch → Valkey → 객체 저장소 → Keycloak → SMTP 릴레이입니다. 모든 관리자 계정 이름과 비밀번호는 무작위로 만들고(32자 이상, DC-01·02), 생성 즉시 OpenBao에만 보관합니다. 개발의 <code>infra/scripts/gen-env.py</code>가 만드는 키 목록이 운영 비밀 목록의 출발점입니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>구성요소</th><th>설치·설정 핵심</th><th>개발 구성과 다른 점</th><th>설치 후 확인</th></tr></thead>
+<tbody>
+<tr><td>OpenBao 2.7.4</td><td>운영 모드 3노드 Raft, TLS, 감사 장치 켜기. 초기화 후 루트 토큰 폐기. KV v2 <code>itsm/</code> 경로에 서비스별 비밀, 앱은 Kubernetes 인증으로 자기 경로만 읽기</td><td>개발 모드(메모리·자동 해제) → 자동 해제(HSM/KMS) 또는 분할 키</td><td>봉인 상태 재기동, 다른 서비스 경로 읽기 거부</td></tr>
+<tr><td>PostgreSQL 18</td><td>주·대기 스트리밍 복제, <code>ssl=on</code>, <code>password_encryption=scram-sha-256</code>, <code>pg_hba</code>는 <code>hostssl</code>만, 역할 <code>itsm_owner</code>(DDL·Flyway)·<code>itsm_app</code>(DML)·<code>itsm_kc</code>(Keycloak)·읽기 전용. 권한 구조는 <code>infra/postgres/init/01-init.sh</code>와 같게. pgBackRest로 WAL 연속 보관, 볼륨 암호화</td><td>단일 노드·평문 → 복제·TLS·시점 복구</td><td>슈퍼유저 원격 로그인 거부, 앱 계정 DDL 거부, 이력 테이블 UPDATE 거부</td></tr>
+<tr><td>Kafka 4.4.0</td><td>KRaft 3노드, 클라이언트 리스너 <code>SASL_SSL</code>(SCRAM-SHA-512), 컨트롤러 간 mTLS, <code>StandardAuthorizer</code>, ACL 없는 자원은 거부. 토픽 복제 3·<code>min.insync.replicas=2</code>, ACL은 개발과 같게(아래 표)</td><td>평문 SASL/PLAIN·복제 1 → SASL_SSL·복제 3</td><td>다른 서비스 토픽 쓰기 거부, 브로커 1대 중지 시 처리 지속</td></tr>
+<tr><td>OpenSearch 3.10.1</td><td>3노드, 보안 플러그인과 내부 CA 인증서(데모 인증서 금지), 앱 계정 <code>svc_itsm_search</code>는 <code>infra/opensearch/itsm-roles.yml</code>의 인덱스 범위만. 일일 스냅숏</td><td>단일 노드·자체 서명 CA → 3노드·사내 PKI</td><td>권한 밖 인덱스 생성 거부, 한국어 검색 동작</td></tr>
+<tr><td>Valkey 9.2</td><td>ACL(기본 사용자 끄기, 서비스별 키 접두어·명령 범주), TLS 포트만 열기(평문 포트 0), Sentinel 3대</td><td>평문·단일 → TLS·Sentinel</td><td>인증 없는 명령 거부, <code>FLUSHALL</code>·<code>CONFIG</code> 거부</td></tr>
+<tr><td>객체 저장소</td><td>버킷 <code>itsm-audit-worm</code>(Object Lock 준수 모드, 보존 3년), <code>itsm-attachments</code>. 앱 키 <code>svc_itsm_core</code>는 두 버킷만, 관리 콘솔은 관리망에서만</td><td>단일 노드 → 이레이저 코딩·TLS</td><td>WORM 객체 삭제 거부, 버킷 생성 거부</td></tr>
+<tr><td>Keycloak 26.8.3</td><td><code>kc.sh start --optimized</code>(운영 모드), 호스트 이름 <code>sso.corp.example</code>, TLS, DB는 PostgreSQL <code>itsm_kc</code>, 관리 콘솔은 관리망 전용 호스트 이름, 운영 realm 가져오기, 무차별 대입 방지, OTP/WebAuthn, 관리·로그인 이벤트 저장. 서비스 계정 <code>itsm-org-admin</code>은 세분화 권한으로 축소</td><td><code>start-dev</code>(HTTP) → 운영 모드·TLS, 시험 사용자 없음</td><td>기본 관리자 없음, 자체 가입 꺼짐, 시험 계정 로그인 실패</td></tr>
+<tr><td>SMTP 릴레이</td><td>Postfix 2대, 앱 전용 제출 포트 10587, STARTTLS 필수, 계정 인증, 발신 주소 고정, 수신 도메인 제한</td><td>Mailpit(보관만) → 실제 릴레이</td><td><a href="#smtp-check">5장 점검표</a></td></tr>
+</tbody></table></div>
+<h3>Kafka 토픽과 서비스별 권한</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>토픽 (파티션)</th><th>쓰기</th><th>읽기 (소비 그룹)</th></tr></thead>
+<tbody>
+<tr><td><code>events.raw</code> (3)</td><td><code>svc_event_gateway</code></td><td><code>svc_event_normalizer</code> (<code>event-normalizer</code>)</td></tr>
+<tr><td><code>events.normalized</code> (3)</td><td><code>svc_event_normalizer</code></td><td><code>svc_itsm_core</code> (<code>itsm-core-events</code>)</td></tr>
+<tr><td><code>events.dlq</code> (1)</td><td><code>svc_event_normalizer</code>, <code>svc_itsm_core</code></td><td>운영자 조회</td></tr>
+<tr><td><code>ticket.events</code> (3)</td><td><code>svc_itsm_core</code></td><td><code>svc_notification</code> (<code>notification-service</code>)</td></tr>
+<tr><td><code>notification.results</code> (3)</td><td><code>svc_notification</code></td><td><code>svc_itsm_core</code> (<code>itsm-core-notification-results</code>)</td></tr>
+<tr><td><code>notification.dlq</code> (1)</td><td><code>svc_notification</code></td><td>운영자 조회</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============================================================ 5. SMTP -->
+<section class="band" id="smtp"><div class="in">
+<h2>5. SMTP 메일: 앱 전용 릴레이 한 곳에서 인증·암호화·발신 주소·수신 도메인·발송량을 통제합니다</h2>
+<p>ITSM이 보내는 메일은 두 종류입니다. 티켓 알림(notification-service, 계정 <code>svc_notification</code>)과 가입 인증번호(itsm-core, 계정 <code>svc_core</code>)입니다. 앱이 사내 메일 서버에 직접 붙으면 통제가 메일 서버 설정에 흩어집니다. 메일 영역에 <b>앱 전용 릴레이(Postfix 2대)</b>를 두면 아래 다섯 가지를 한 곳에서 강제하고 점검할 수 있습니다.</p>
+<figure class="archw">
+<svg class="arch" viewBox="0 0 1100 250" role="img" aria-label="메일 경로: 앱 두 개가 10587 포트로 인증해 릴레이에 보내고, 릴레이가 다섯 가지 통제를 거친 뒤 인증서를 검증하며 사내 메일 시스템으로 전달하고, 외부 도메인과 인증 없는 접속은 거부한다">
+  <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mut)"/></marker></defs>
+  <g font-size="12.5" fill="var(--ink)">
+  <g fill="var(--pan)" stroke="var(--rule)"><rect x="20" y="40" width="190" height="56"/><rect x="20" y="120" width="190" height="56"/><rect x="870" y="80" width="210" height="56"/></g>
+  <rect x="330" y="20" width="400" height="176" fill="var(--pan)" stroke="var(--red)" stroke-width="1.8"/>
+  <g text-anchor="middle">
+    <text x="115" y="63">notification-service</text><text x="115" y="81" fill="var(--mut)" font-size="11.5">svc_notification · 알림</text>
+    <text x="115" y="143">itsm-core</text><text x="115" y="161" fill="var(--mut)" font-size="11.5">svc_core · 가입 인증번호</text>
+    <text x="975" y="103">사내 메일 시스템</text><text x="975" y="121" fill="var(--mut)" font-size="11.5">그룹웨어 → 사용자 메일함</text>
+    <text x="530" y="44" font-weight="700" fill="var(--red)">SMTP 릴레이 (Postfix ×2, VIP)</text>
+  </g>
+  <g font-size="12">
+    <text x="348" y="72">① STARTTLS 필수 · TLS 1.2 이상 · 강한 암호군</text>
+    <text x="348" y="96">② 계정 인증 (TLS 안에서만, 실패 횟수 제한)</text>
+    <text x="348" y="120">③ 발신 주소 = 계정에 묶인 주소만</text>
+    <text x="348" y="144">④ 수신 도메인 = 사내 도메인만 (유출 차단)</text>
+    <text x="348" y="168">⑤ 발송량·수신자 수·크기 제한, 스머글링 차단</text>
+  </g>
+  <g fill="none" stroke="var(--red)" stroke-width="1.8" marker-end="url(#m)">
+    <polyline points="210,68 270,68 270,100 326,100"/><polyline points="210,148 270,148 270,116 326,116"/>
+    <line x1="730" y1="108" x2="866" y2="108"/>
+  </g>
+  <g fill="none" stroke="var(--mut)" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#m2)"><line x1="530" y1="196" x2="530" y2="232"/><line x1="730" y1="170" x2="866" y2="222"/></g>
+  <g font-size="11.5">
+    <text x="236" y="90" fill="var(--red)">10587</text>
+    <text x="798" y="100" text-anchor="middle" fill="var(--red)">TLS + 인증서 검증</text>
+    <text x="540" y="228" fill="var(--mut)">인증 없는 접속·STARTTLS 전 명령: 530 거부</text>
+    <text x="872" y="226" fill="var(--mut)">외부 도메인·인터넷 MX: 거부</text>
+  </g>
+  </g>
+</svg>
+<figcaption>앱은 릴레이에만 보낼 수 있고, 릴레이는 사내 메일 시스템에만 전달합니다. 앱 쪽에도 수신자 허용 패턴(<code>itsm.notification.allowed-recipient-pattern</code>)이 있어 두 겹으로 막습니다.</figcaption>
+</figure>
+
+<h3>구성 방식</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>방식</th><th>언제</th><th>구성</th></tr></thead>
+<tbody>
+<tr><td><b>A. 사내 메일 시스템 연계 (권장)</b></td><td>폐쇄망 안에 그룹웨어·Exchange 같은 메일 시스템이 있을 때</td><td>릴레이가 사내 메일 서버로 전달(<code>relayhost</code>). 사용자는 평소 메일함에서 받음</td></tr>
+<tr><td>B. 독립 메일 서버</td><td>폐쇄망에 메일 시스템이 없을 때</td><td>같은 Postfix에 수신 도메인 메일함(Dovecot, IMAPS)을 더함. 메일함 계정·보존·백업·스팸 정책이 추가로 필요해 운영 부담이 큼</td></tr>
+</tbody></table></div>
+<div class="warn"><p><b>가입 인증 메일도 같은 수신 도메인 제한을 받습니다.</b> 릴레이가 사내 도메인으로만 전달하므로 회원가입은 사내 메일 주소로만 끝까지 진행됩니다(사외 주소는 인증번호 메일이 거부됨). 또 가입 화면은 <code>.com</code>·<code>.co.kr</code>로 끝나는 주소만 받으므로, 사내 메일 도메인이 다르게 끝나면 <code>SignupRules.EMAIL_SUFFIXES</code>를 고쳐 다시 빌드하거나 가입을 끕니다.</p></div>
+<p>아래는 A 방식입니다. 릴레이 두 대에 같은 설정을 넣고, 앱은 VIP(keepalived) 이름 <code>smtp-relay.corp.example</code>로 보냅니다. 한 대가 멈추면 다른 대가 받고, 멈춘 대의 큐는 디스크에 남아 재기동 후 전달됩니다.</p>
+
+<h3>설치 절차</h3>
+<ol class="steps">
+<li><p><b>패키지</b>: 내부 저장소에서 설치하고, 기본 25번 수신은 끕니다(릴레이는 앱 제출만 받습니다).</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>dnf install -y postfix cyrus-sasl cyrus-sasl-plain
+postconf mail_version                                  # 보안 패치판인지 확인
+postconf -d smtpd_forbid_bare_newline                  # SMTP 스머글링 대응 옵션 지원 확인 (없으면 패치판 반입)
+semanage port -a -t smtp_port_t -p tcp 10587           # SELinux: 프로젝트 포트에 메일 수신 허용
+firewall-cmd --permanent --new-zone=itsm-apps
+firewall-cmd --permanent --zone=itsm-apps --add-source=10.20.20.0/24   # Kubernetes 작업 노드 대역
+firewall-cmd --permanent --zone=itsm-apps --add-port=10587/tcp
+firewall-cmd --reload</code></pre></div>
+<p class="cap">앱 파드는 작업 노드 주소로 나가므로(SNAT) 허용 대역은 작업 노드 대역입니다. 출발 주소를 더 좁히려면 egress 게이트웨이를 둡니다.</p></li>
+<li><p><b>인증서</b>: 내부 CA로 <code>smtp-relay.corp.example</code>(VIP)와 각 서버 이름을 SAN에 넣은 인증서를 발급해 <code>/etc/pki/tls/</code>에 둡니다(개인 키 600, root 소유).</p></li>
+<li><p><b>main.cf</b>: 릴레이 전용 동작, 프로토콜 취약점 대응, TLS, 인증, 속도 제한을 넣습니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code># /etc/postfix/main.cf (발췌) — ITSM 앱 전용 SMTP 릴레이
+myhostname = smtp-relay1.corp.example
+mydomain = corp.example
+myorigin = $mydomain
+inet_interfaces = 127.0.0.1, 10.20.40.11          # 메일 영역 내부 주소만 (0.0.0.0 금지)
+inet_protocols = ipv4
+mydestination =                                   # 이 서버로 오는 메일은 받지 않는다 (릴레이 전용)
+local_transport = error:local delivery disabled
+mynetworks = 127.0.0.0/8                          # 앱 대역을 신뢰망에 넣지 않는다 (인증으로만 허용)
+relayhost = [mail.corp.example]:25                # 사내 메일 시스템 (A 방식)
+
+# 정보 노출·프로토콜 남용 차단
+smtpd_banner = $myhostname ESMTP                  # 제품·버전 숨김
+disable_vrfy_command = yes                        # 계정 탐색 차단
+smtpd_helo_required = yes
+strict_rfc821_envelopes = yes
+smtpd_data_restrictions = reject_unauth_pipelining
+smtpd_forbid_bare_newline = yes                   # SMTP 스머글링(CVE-2023-51764) 대응
+message_size_limit = 2097152                      # 알림·인증 메일은 작다 (첨부 없음)
+smtpd_recipient_limit = 50
+maximal_queue_lifetime = 1d
+bounce_queue_lifetime = 1d
+notify_classes = resource, software
+2bounce_notice_recipient = postmaster@corp.example
+
+# 앱 → 릴레이 TLS (제출 포트는 master.cf에서 encrypt로 강제)
+smtpd_tls_cert_file = /etc/pki/tls/certs/smtp-relay.crt
+smtpd_tls_key_file = /etc/pki/tls/private/smtp-relay.key
+smtpd_tls_security_level = may
+smtpd_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
+smtpd_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
+smtpd_tls_mandatory_ciphers = high
+smtpd_tls_loglevel = 1
+
+# 릴레이 → 사내 메일 TLS: 상대 인증서를 내부 CA로 검증
+smtp_tls_security_level = secure
+smtp_tls_CAfile = /etc/pki/ca-trust/source/anchors/corp-root-ca.pem
+smtp_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
+smtp_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
+smtp_tls_mandatory_ciphers = high
+smtp_tls_loglevel = 1
+
+# 인증 (Cyrus SASL, sasldb): 기본은 끄고 제출 포트에서만 켠다
+smtpd_sasl_type = cyrus
+smtpd_sasl_path = smtpd
+smtpd_sasl_auth_enable = no
+smtpd_sasl_security_options = noanonymous, noplaintext
+smtpd_sasl_tls_security_options = noanonymous
+broken_sasl_auth_clients = no
+smtpd_sender_login_maps = hash:/etc/postfix/sender_login
+
+# 속도 제한 (출발 주소 기준, 시작값. 성능 시험으로 조정)
+anvil_rate_time_unit = 60s
+smtpd_client_connection_count_limit = 20
+smtpd_client_connection_rate_limit = 120
+smtpd_client_message_rate_limit = 600
+smtpd_client_recipient_rate_limit = 1200
+smtpd_client_auth_rate_limit = 120</code></pre></div>
+<p class="cap"><code>smtpd_forbid_bare_newline</code>은 2023년 말 이후 패치 릴리스(3.5.23·3.6.13·3.7.9·3.8.4 이후)와 그 수정을 백포트한 배포판 패키지에만 있습니다. 1번의 <code>postconf -d</code> 결과로 확인합니다. RHEL 계열은 시스템 암호 정책(<code>update-crypto-policies</code>)이 OpenSSL 전체에 적용되므로 조직 정책(<code>DEFAULT</code> 이상)도 함께 확인합니다.</p></li>
+<li><p><b>master.cf</b>: 기본 25번 수신을 끄고, 앱 전용 제출 포트 10587만 엽니다. 이 포트에서는 TLS 없이는 아무 명령도 받지 않고, 인증한 계정만 자기 주소로, 사내 도메인에만 보낼 수 있습니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code># /etc/postfix/master.cf (발췌)
+#smtp      inet  n       -       n       -       -       smtpd     ← 기본 25번 수신은 주석 처리
+10587     inet  n       -       n       -       -       smtpd
+  -o syslog_name=postfix/itsm-submission
+  -o smtpd_tls_security_level=encrypt
+  -o smtpd_tls_auth_only=yes
+  -o smtpd_sasl_auth_enable=yes
+  -o smtpd_client_restrictions=permit_sasl_authenticated,reject
+  -o smtpd_sender_restrictions=reject_non_fqdn_sender,reject_sender_login_mismatch
+  -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
+  -o smtpd_recipient_restrictions=reject_non_fqdn_recipient,check_recipient_access hash:/etc/postfix/allowed_recipient_domains,reject</code></pre></div></li>
+<li><p><b>발신 주소와 수신 도메인 표</b>: 두 계정은 <code>itsm-noreply@corp.example</code>로만 보낼 수 있고, 수신자는 표에 있는 사내 도메인(하위 도메인 포함)만 허용합니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code># /etc/postfix/sender_login
+itsm-noreply@corp.example    svc_notification, svc_core
+
+# /etc/postfix/allowed_recipient_domains
+corp.example                 OK
+
+postmap /etc/postfix/sender_login /etc/postfix/allowed_recipient_domains</code></pre></div></li>
+<li><p><b>계정</b>: 서비스마다 계정을 따로 만들고(DC-04), 비밀번호는 OpenBao에서 만들어 표준 입력으로 넘깁니다. 명령줄 인자나 셸 기록에 남기지 않습니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code># /etc/sasl2/smtpd.conf
+pwcheck_method: auxprop
+auxprop_plugin: sasldb
+mech_list: PLAIN LOGIN
+sasldb_path: /etc/sasl2/sasldb2
+
+# 계정 만들기 (비밀번호는 금고에서 표준 입력으로)
+bao kv get -field=password itsm/smtp/svc_notification | saslpasswd2 -p -c -u "$(postconf -h myhostname)" svc_notification
+bao kv get -field=password itsm/smtp/svc_core         | saslpasswd2 -p -c -u "$(postconf -h myhostname)" svc_core
+chown root:postfix /etc/sasl2/sasldb2 &amp;&amp; chmod 640 /etc/sasl2/sasldb2
+postfix check &amp;&amp; systemctl enable --now postfix</code></pre></div>
+<p class="cap">영역(realm)은 Postfix가 넘기는 서버 이름(<code>myhostname</code>)과 같아야 합니다. 첫 시험 메일 뒤 메일 로그의 <code>sasl_username=</code> 값이 <code>sender_login</code> 표의 이름과 같은지 확인합니다.</p></li>
+<li><p><b>로그·감시</b>: 메일 로그를 SIEM으로 보내고(<code>sasl_username</code>, 거부 사유 포함) 다음을 경보로 겁니다. 인증 실패 반복, 거부(<code>reject:</code>) 급증, 큐 적체(<code>postqueue -p</code> 100통 이상 또는 30분 이상 지연), 반송 급증, 인증서 만료 60일 전.</p></li>
+<li><p><b>앱 연결</b>: 두 서비스의 운영 설정에서 STARTTLS를 필수로 하고 서버 인증서의 호스트 이름을 검증합니다. 내부 CA는 이미지의 신뢰 저장소에 들어 있습니다(1단계).</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code># notification-service · application-prod.yml (itsm-core도 같은 spring.mail, 계정만 svc_core)
+spring:
+  mail:
+    host: smtp-relay.corp.example
+    port: 10587
+    username: svc_notification
+    password: ${SMTP_NOTIFICATION_PASSWORD}          # OpenBao에서 주입
+    properties:
+      "[mail.smtp.auth]": true
+      "[mail.smtp.starttls.enable]": true
+      "[mail.smtp.starttls.required]": true          # STARTTLS 실패 시 평문으로 떨어지지 않음
+      "[mail.smtp.ssl.checkserveridentity]": true    # 인증서 호스트 이름 검증
+      "[mail.smtp.ssl.protocols]": "TLSv1.3 TLSv1.2"
+itsm:
+  notification:
+    from-address: itsm-noreply@corp.example
+    allowed-recipient-pattern: '^[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)*corp\.example$'
+# itsm-core: itsm.signup.mail-from: itsm-noreply@corp.example</code></pre></div></li>
+</ol>
+
+<h3>SMTP 취약점과 대응</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>위협</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>오픈 릴레이 (아무나 중계)</td><td><code>mynetworks</code>에 앱 대역을 넣지 않고 인증한 계정만 중계, 수신 도메인 허용 표 밖은 거부</td></tr>
+<tr><td>평문 인증·도청</td><td>제출 포트 <code>encrypt</code>, <code>smtpd_tls_auth_only</code>, TLS 1.0·1.1과 약한 암호군 금지, 앱은 <code>starttls.required</code></td></tr>
+<tr><td>STARTTLS 명령 주입·하향 공격</td><td>STARTTLS 전에는 인증·메일 명령을 받지 않음(<code>encrypt</code>), 파이프라이닝 남용 거부, 앱은 평문 폴백 금지</td></tr>
+<tr><td>SMTP 스머글링 (CVE-2023-51764)</td><td><code>smtpd_forbid_bare_newline</code>, 패치판 Postfix 유지</td></tr>
+<tr><td>발신자 위조·내부 피싱</td><td><code>reject_sender_login_mismatch</code>로 계정당 발신 주소 고정. 사내 메일 시스템에서 발신 도메인 SPF·DKIM·DMARC <code>p=reject</code>(설계서 §11.8)</td></tr>
+<tr><td>계정 무차별 대입</td><td>인증은 TLS 안에서만, <code>smtpd_client_auth_rate_limit</code>, 실패 반복 SIEM 경보, 32자 이상 무작위 비밀번호, 분기별 교체</td></tr>
+<tr><td>계정 탐색·정보 노출</td><td><code>VRFY</code> 끄기, 배너에서 제품·버전 제거, 반송 메일은 운영자 메일함으로</td></tr>
+<tr><td>대량 발송·메일 폭탄</td><td>출발 주소별 연결·메일·수신자 속도 제한, 메일당 수신자 50명, 크기 2 MB. 앱 쪽 가입 인증 메일은 주소당 시간당 6통·IP당 시간당 20회</td></tr>
+<tr><td>릴레이 우회 (앱이 다른 메일 서버로 직접 발송)</td><td>앱 네임스페이스 NetworkPolicy와 방화벽에서 메일 계열 포트(25·465·587 등)의 나가는 연결은 릴레이 VIP의 10587만 허용</td></tr>
+<tr><td>정보 유출 (사외 발송)</td><td>릴레이의 수신 도메인 허용 표와 앱의 수신자 허용 패턴 두 겹, 릴레이에서 인터넷 방향 차단</td></tr>
+<tr><td>메일 본문의 민감정보</td><td>알림에는 번호·상태·짧은 제목과 포털 링크만, 링크는 SSO 로그인 필요. 인증번호는 로그·이력에 남기지 않음(현재 구현)</td></tr>
+<tr><td>릴레이 서버 장악</td><td>SELinux enforcing, 비특권 <code>postfix</code> 사용자, 관리 접속은 Bastion만, 월간 보안 패치</td></tr>
+</tbody></table></div>
+
+<h3 id="smtp-check">릴레이 점검표 (오픈 전·분기마다)</h3>
+<p>관리망의 점검 서버에서 <code>nc</code>(평문)와 <code>openssl s_client</code>(TLS)로 실제로 시도해 확인합니다. 결과는 감사 증적으로 보관합니다(DC-10).</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code># 평문 접속: EHLO 응답에 AUTH가 없어야 하고, MAIL FROM은 530이어야 한다
+printf 'EHLO check\r\nMAIL FROM:&lt;itsm-noreply@corp.example&gt;\r\nQUIT\r\n' | nc smtp-relay.corp.example 10587
+# TLS 접속 (구버전 TLS는 실패해야 한다)
+openssl s_client -starttls smtp -connect smtp-relay.corp.example:10587 -servername smtp-relay.corp.example -crlf -quiet
+openssl s_client -starttls smtp -connect smtp-relay.corp.example:10587 -tls1_1 &lt;/dev/null   # 실패가 정상</code></pre></div>
+<div class="tw"><table class="stack">
+<thead><tr><th>시도</th><th>기대 결과</th></tr></thead>
+<tbody>
+<tr><td>평문으로 EHLO</td><td>AUTH 광고 없음</td></tr>
+<tr><td>평문으로 MAIL FROM</td><td><code>530</code> STARTTLS 먼저</td></tr>
+<tr><td>TLS 1.1 이하 연결</td><td>핸드셰이크 실패</td></tr>
+<tr><td>TLS 후 인증 없이 RCPT</td><td><code>554</code> 또는 <code>530</code> 거부</td></tr>
+<tr><td>틀린 비밀번호 반복</td><td><code>535</code>, 한도 넘으면 <code>421</code>/<code>450</code>, SIEM 경보</td></tr>
+<tr><td><code>svc_notification</code>으로 다른 발신 주소</td><td><code>553</code> 발신 주소 소유 아님</td></tr>
+<tr><td>인증 후 사외 도메인 수신자</td><td><code>554</code> 수신자 거부</td></tr>
+<tr><td>인증 후 사내 주소로 시험 메일</td><td>사내 메일함 도착, 로그에 <code>sasl_username</code></td></tr>
+<tr><td><code>VRFY postmaster</code></td><td><code>502</code> 꺼짐</td></tr>
+<tr><td>25번 포트 접속</td><td>연결 거부 (수신 꺼짐)</td></tr>
+<tr><td>앱 대역이 아닌 곳에서 10587 접속</td><td>방화벽 차단</td></tr>
+<tr><td>릴레이에서 인터넷 25번으로 연결</td><td>방화벽 차단</td></tr>
+</tbody></table></div>
+<p class="note">개발 PC의 Mailpit과 <code>set-smtp-relay.py</code>(실제 메일함 시험용)는 운영에 들이지 않습니다. 운영 메일은 이 릴레이로만 나갑니다.</p>
+</div></section>
+
+<!-- ============================================================ 6. 앱 -->
+<section class="band" id="app"><div class="in">
+<h2>6. 애플리케이션: 비밀은 금고에서 주입하고, 마이그레이션은 소유자 계정으로 한 번만 돌립니다</h2>
+<h3>서비스별 운영 설정 키</h3>
+<p>모든 서비스는 <code>prod</code> 프로파일 하나로만 실행합니다(<code>dev</code>·<code>e2e</code> 금지). 비밀값 열의 항목은 OpenBao에서 환경 변수로 주입하고, 이미지·ConfigMap·Git에는 넣지 않습니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>서비스</th><th>설정 키 (예시 값)</th><th>비밀값 (금고)</th></tr></thead>
+<tbody>
+<tr><td>itsm-core</td><td><code>itsm.db.url</code>=<code>jdbc:postgresql://db.corp.example:15432/itsm?currentSchema=itsm&amp;sslmode=verify-full</code>, <code>itsm.oidc.issuer</code>=<code>https://sso.corp.example/realms/itsm</code>, <code>itsm.kafka.bootstrap</code>, <code>itsm.search.url·username·ca-file</code>, <code>itsm.audit.worm.endpoint·bucket·region·access-key</code>, <code>spring.mail.*</code>, <code>itsm.signup.enabled·mail-from</code>, <code>itsm.security.step-up.accepted-acr</code>=<code>"2"</code>, <code>server.forward-headers-strategy</code>=<code>native</code>, <code>server.address</code></td><td><code>ITSM_APP_PASSWORD</code>, <code>ITSM_OWNER_PASSWORD</code>(마이그레이션 때만), <code>KAFKA_CORE_PASSWORD</code>, <code>OPENSEARCH_APP_PASSWORD</code>, <code>S3_APP_SECRET_KEY</code>, <code>ITSM_SIGNUP_OTP_KEY</code>(32자 이상, 전 인스턴스 같은 값), <code>ITSM_ORG_ADMIN_CLIENT_SECRET</code>, SMTP <code>svc_core</code></td></tr>
+<tr><td>event-gateway</td><td><code>itsm.kafka.bootstrap</code>, <code>itsm.gateway.collectors.&lt;수집기&gt;</code>, <code>server.address</code></td><td><code>KAFKA_GATEWAY_PASSWORD</code>, 수집기별 HMAC 비밀</td></tr>
+<tr><td>event-normalizer</td><td><code>itsm.kafka.bootstrap</code>, <code>itsm.normalizer.siem-collectors</code></td><td><code>KAFKA_NORMALIZER_PASSWORD</code></td></tr>
+<tr><td>notification-service</td><td><code>itsm.kafka.bootstrap</code>, Valkey(Sentinel·TLS), <code>spring.mail.*</code>, <code>itsm.notification.portal-base-url</code>=<code>https://itsm.corp.example</code>, <code>from-address</code>, <code>allowed-recipient-pattern</code></td><td><code>KAFKA_NOTIFICATION_PASSWORD</code>, <code>VALKEY_NOTIFICATION_PASSWORD</code>, SMTP <code>svc_notification</code></td></tr>
+</tbody></table></div>
+<p class="cap">Kafka 클라이언트 설정은 기본 파일에 개발용 <code>SASL_PLAINTEXT</code>/<code>PLAIN</code>이 들어 있으므로 운영 설정에서 <code>security.protocol=SASL_SSL</code>, <code>sasl.mechanism=SCRAM-SHA-512</code>, <code>ScramLoginModule</code>, 신뢰 저장소로 덮어씁니다. 각 서비스의 <code>server.address</code>는 개발에서 <code>127.0.0.1</code>이므로 파드 안에서 받을 주소로 바꾸고, 관리(Actuator) 포트는 Ingress에 노출하지 않습니다.</p>
+<ol class="steps">
+<li><p><b>마이그레이션</b>: 지금 구현은 itsm-core가 기동할 때 소유자 계정(<code>itsm_owner</code>, <code>ITSM_OWNER_PASSWORD</code>)으로 V1~V16을 적용합니다. 운영에서는 Flyway CLI Job(jar 안의 <code>db/migration</code>, <code>itsm_owner</code>)으로 한 번만 실행하고, 앱은 <code>spring.flyway.enabled=false</code>로 두어 소유자 비밀번호를 받지 않게 나누는 것을 권장합니다. 끝나면 <code>flyway_schema_history</code>에 16건이 성공으로 남았는지 확인합니다.</p></li>
+<li><p><b>배포 순서</b>: itsm-core → event-normalizer → notification-service → event-gateway → 포털. 각 단계에서 Actuator 상태(관리 포트)가 <code>UP</code>인지 보고 다음으로 갑니다.</p></li>
+<li><p><b>포털·프록시</b>: 포털 nginx는 <code>/api</code>를 itsm-core로 넘기고, 응답 헤더로 CSP(<code>frame-ancestors 'none'</code> 포함)·HSTS·<code>X-Content-Type-Options</code>·<code>Referrer-Policy</code>를 보냅니다. DMZ 프록시는 <code>/actuator</code>를 막고, <code>/api/v1/signup</code>에 요청 속도 제한을 걸고, 실제 사용자 IP를 <code>X-Forwarded-For</code>로 넘깁니다(가입 IP 한도가 실제 IP로 동작).</p></li>
+<li><p><b>이벤트 수집기 연결</b>: 수집기마다 클라이언트 인증서와 HMAC 비밀을 발급하고, 시험 이벤트 하나가 인시던트로 발행되고 복구 신호로 해소되는지 봅니다.</p></li>
+<li><p><b>초기 데이터</b>: 운영 DB에는 시드가 없습니다. 마이그레이션이 만드는 것은 2026년 공휴일과 시스템 워크플로 <code>INCIDENT</code>뿐입니다.</p>
+<ul>
+<li>공휴일: 운영 연도분을 새 마이그레이션으로 추가</li>
+<li>조직: AD 그룹 → Keycloak 그룹(팀) 매핑, 역할 부여, 팀장·보고 라인은 포털 조직 관리</li>
+<li>서비스 요청: 포털 워크플로 관리에서 워크플로를 만들고 서비스 카탈로그 관리에서 항목에 연결(개발 시드의 서비스 요청 워크플로 7개를 참고 양식으로)</li>
+<li>CMDB: 수집 조정 API(<code>/api/v1/cmdb/reconcile</code>, <code>integration</code> 계정)로 초기 적재 후 품질 지표 확인</li>
+<li>SOP·지식: 우선 대상부터 이관하고 검토·승인 절차를 거쳐 게시</li>
+</ul></li>
+</ol>
+</div></section>
+
+<!-- ============================================================ 7. 검증 -->
+<section class="band" id="verify"><div class="in">
+<h2>7. 오픈 전 검증: 운영과 같은 스테이징에서 전부 시험하고, 운영에서는 점검 계정으로만 확인합니다</h2>
+<p>자동 시험 스크립트는 개발 realm의 시험 사용자와 <code>itsm-dev-cli</code>, Mailpit API(인증번호 메일 읽기), itsm-core의 <code>dev,e2e</code> 프로파일(시간 규칙 단축)을 전제로 하고 시험 데이터를 만듭니다. 그래서 <b>운영과 같은 구성의 스테이징에 시험용 realm과 Mailpit을 임시로 붙여서만</b> 돌리고, 실제 메일 경로는 <a href="#smtp-check">릴레이 점검표</a>로 따로 확인합니다. 운영에서는 아래 스모크 체크리스트를 점검 전용 계정으로 수행하고, 끝나면 계정을 비활성화합니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>시험</th><th>어디서</th><th>통과 기준</th></tr></thead>
+<tbody>
+<tr><td>기능 시나리오 (<code>e2e-features.py</code>)</td><td>스테이징 (시험 구성)</td><td>289/289 (개발 PC 기준치와 같음)</td></tr>
+<tr><td>종단 간 점검 (<code>smoke-e2e.sh</code>, 주소를 스테이징으로)</td><td>스테이징 (시험 구성)</td><td>85/85</td></tr>
+<tr><td>기본값 통제 (운영판 점검 스크립트)</td><td>스테이징·운영</td><td>DC-01~DC-10 전 항목 통과</td></tr>
+<tr><td>성능</td><td>스테이징</td><td>화면 p95 1초, 검색 p95 2초, 이벤트 평시 100건/초·버스트 2,000건/초 5분, 수신→인시던트 p95 30초, 알림 p95 60초</td></tr>
+<tr><td>보안</td><td>스테이징·운영</td><td>웹 취약점 점검, 인프라 진단, 외부 전문기관 모의해킹, 이미지 치명·높음 0, SMTP 점검표 통과. <b>치명·높음 미조치 1건이라도 있으면 오픈 불가</b>(설계서 §12.11)</td></tr>
+<tr><td>장애·복구</td><td>스테이징</td><td>itsm-core·event-gateway 파드 1개 중지(리더 잠금·재전송 캐시 확인), DB 전환, Kafka·OpenSearch·Keycloak·릴레이 1대 중지, 별도 환경 시점 복구로 RPO 15분·RTO 4시간 실측</td></tr>
+<tr><td>감사 무결성</td><td>운영</td><td>감사 무결성 조회 "무결", WORM 앵커 매시간 생성</td></tr>
+</tbody></table></div>
+<h3>운영 스모크 체크리스트 (오픈 당일)</h3>
+<ol class="steps">
+<li><p>점검 계정으로 로그인(MFA 포함) → 본인 역할 메뉴만 보이는지</p></li>
+<li><p>장애 신고 1건 → 처리 단계 상자 표시, 담당 그룹 배정, 알림 메일이 사내 메일함에 도착</p></li>
+<li><p>시험 수집기에서 서명된 이벤트 1건 → 인시던트 자동 발행 → 복구 신호로 해소</p></li>
+<li><p>서비스 요청 1건 → 결재 → 태스크 → 이행 완료</p></li>
+<li><p>지식 검색(한국어) 결과, 감사 로그 조회, 무결성 "무결"</p></li>
+<li><p>점검으로 만든 티켓 종료, 점검 계정 비활성화</p></li>
+</ol>
+</div></section>
+
+<!-- ============================================================ 8. 오픈 -->
+<section class="band" id="open"><div class="in">
+<h2>8. 서비스 오픈: Go/No-Go 열 항목이 모두 통과해야 문을 엽니다</h2>
+<div class="facts">
+  <div><span class="big">10</span><span>Go/No-Go 항목, 하나라도 미충족이면 연기</span></div>
+  <div><span class="big">0</span><span>허용하는 치명·높음 보안 결함 수</span></div>
+  <div><span class="big">4시간</span><span>목표 복구 시간(RTO), 리허설에서 실측</span></div>
+  <div><span class="big">30일</span><span>오픈 후 하이퍼케어, 끝나면 운영 이관</span></div>
+</div>
+<div class="tw"><table class="stack">
+<thead><tr><th>Go/No-Go 항목</th><th>기준</th><th>증적</th></tr></thead>
+<tbody>
+<tr><td>보안 점검</td><td>치명·높음 0건</td><td>모의해킹·진단 보고서, 조치 확인서</td></tr>
+<tr><td>기본값 통제</td><td>DC-01~10 전 항목 통과</td><td>점검 스크립트 결과</td></tr>
+<tr><td>SMTP 릴레이</td><td>점검표 전 항목 통과, 사내 메일함 수신 확인</td><td>점검 기록</td></tr>
+<tr><td>성능</td><td>설계서 §14 목표 충족</td><td>성능 시험 보고서</td></tr>
+<tr><td>백업·복구</td><td>시점 복구 리허설 성공, RPO·RTO 충족</td><td>복구 훈련 기록</td></tr>
+<tr><td>감시·경보</td><td>주요 경보 시험 발송 수신, 자기 장애는 별도 경로</td><td>경보 시험 기록</td></tr>
+<tr><td>초기 데이터</td><td>조직·역할·카탈로그·워크플로·CMDB·SOP 검수 완료</td><td>검수 확인서</td></tr>
+<tr><td>운영 조직</td><td>당직표, 런북, 에스컬레이션 경로</td><td>운영 이관 문서</td></tr>
+<tr><td>사용자 준비</td><td>공지·교육 완료, 문의 창구 개설</td><td>공지문, 교육 기록</td></tr>
+<tr><td>롤백</td><td>판단 기준·절차·담당자 합의, 리허설 완료</td><td>전환 계획서</td></tr>
+</tbody></table></div>
+
+<h3>오픈 일정</h3>
+<ul class="timeline">
+<li><b>D-14</b>사용자 공지·교육 시작, 역할 부여 완료, 카탈로그·워크플로 확정(이후 변경 동결)</li>
+<li><b>D-7</b>스테이징에서 전환 리허설(전 과정 시간 측정)과 롤백 리허설</li>
+<li><b>D-3</b>보안 점검 결과 승인, 운영 구성 변경 동결</li>
+<li><b>D-1</b>Go/No-Go 회의: 위 열 항목 판정, 결과를 RFC로 기록</li>
+<li><b>D-day</b>전환 절차 실행(아래), 운영 스모크, 개방, 공지</li>
+<li><b>D+1~7</b>매일 상황 회의: 오류율, SLA 경고, 메일 큐·반송, Kafka 지연·DLQ, 사용자 문의</li>
+<li><b>D+30</b>하이퍼케어 종료, 결함 정리, 운영 이관(런북·당직·백업 검증 기록 인수)</li>
+</ul>
+
+<h3>D-day 전환 절차</h3>
+<ol class="steps">
+<li><p>프록시에서 점검 페이지 표시(사용자 접근 차단), 최종 백업과 복구 지점 기록</p></li>
+<li><p>마이그레이션 Job 실행 → 앱 배포(6장 순서) → 상태 <code>UP</code> 확인</p></li>
+<li><p>운영 스모크 체크리스트(7장) 수행</p></li>
+<li><p>프록시 개방, 사용자 공지, 감시 강화(경보 기준 일시 강화)</p></li>
+<li><p><b>롤백 기준</b>: 로그인 불가 30분 이상, 데이터 손상, 메일 오발송(사외·대량) 중 하나라도 생기면 프록시를 닫고 직전 버전으로 되돌리거나 기존 처리 체계로 복귀합니다. DB는 1번에서 기록한 복구 지점으로 돌립니다.</p></li>
+</ol>
+</div></section>
+
+<!-- ============================================================ 9. 운영 -->
+<section class="band" id="run"><div class="in">
+<h2>9. 오픈 후: 정기 작업과 변경도 ITSM 자신의 절차로 처리합니다</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>주기</th><th>작업</th></tr></thead>
+<tbody>
+<tr><td>매일</td><td>백업 성공, 메일 큐·반송, Kafka DLQ, 오류 경보, 감사 WORM 앵커 확인</td></tr>
+<tr><td>매주</td><td>취약점 검사 결과 검토, 용량 추이(DB·검색·객체 저장소)</td></tr>
+<tr><td>매월</td><td>보안 패치 반입·적용(치명 7일, 높음 30일 안), 접근 권한 검토, 인증서 만료 점검</td></tr>
+<tr><td>분기</td><td>복구 훈련, 기본값 통제·SMTP 점검표 재점검, 서비스 계정·SMTP 비밀번호 교체</td></tr>
+<tr><td>매년</td><td>외부 모의해킹, 암호 키 교체, 다음 해 공휴일 등록, DR 전환 훈련</td></tr>
+<tr><td>변경할 때</td><td>모든 운영 변경은 ITSM의 RFC와 SOP로 수행하고, 반입은 2단계 절차를 다시 거칩니다</td></tr>
+</tbody></table></div>
+</div></section>
+
+<!-- ============================================================ 부록 -->
+<section class="band" id="gaps"><div class="in">
+<h2>부록: 운영 전에 보완하거나 결정해야 하는 현재 구현의 한계</h2>
+<p>개발 단계에서 의도적으로 단순화했거나 아직 없는 기능입니다(설계서 §19.2). 오픈 범위에 필요하면 1단계 계획에 넣습니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>항목</th><th>현재</th><th>운영 전 조치</th></tr></thead>
+<tbody>
+<tr><td>MFA</td><td>재인증 정책 검사만, 실제 OTP·WebAuthn 연결 없음</td><td>Keycloak OTP/WebAuthn 필수 흐름, <code>accepted-acr: "2"</code></td></tr>
+<tr><td>회원가입</td><td>봇 차단·암호 재설정 없음, 중복 안내로 계정 존재를 알 수 있음</td><td>사내 계정 연합이면 끄기, 쓰면 프록시 속도 제한</td></tr>
+<tr><td>알림 채널</td><td>메일·포털 알림함만, 워크플로 단계 차례 알림 없음</td><td>메신저·SMS는 별도 과제</td></tr>
+<tr><td>첨부</td><td>첨부·악성코드 검사 없음</td><td>도입 시 악성코드 검사 연계</td></tr>
+<tr><td>SLA·캘린더</td><td>SLA 목표는 코드 상수, 공휴일은 2026년만</td><td>반입 전 값 확정, 공휴일 마이그레이션</td></tr>
+<tr><td>인사 연동</td><td>첫 로그인 때 사람 정보 생성, 인사 시스템 연동 없음</td><td>AD 연합 속성 매핑, 퇴직자 비활성화 절차</td></tr>
+<tr><td>감사 전달</td><td>감사 로그는 DB와 WORM 앵커, SIEM 자동 전달 없음, 인증 실패(401)는 앱 로그에만</td><td>SIEM 수집 연계</td></tr>
+<tr><td>자동화</td><td>자동 이행 커넥터는 모의, Discovery 에이전트 없음(조정 API는 있음)</td><td>연계 대상 확정 후 개발</td></tr>
+<tr><td>협력사</td><td>변경·SOP 실행 쓰기와 워크플로 단계 완료 불가</td><td>운영 정책 확정</td></tr>
+<tr><td>다중 인스턴스</td><td>한 대 실행 기준으로 검증. itsm-core 예약 작업 대부분에 리더 잠금 없음, event-gateway 재전송 캐시는 프로세스 메모리</td><td>리더 잠금·공유 캐시 반영 후 두 대 운영 (<a href="#prep">1장</a>)</td></tr>
+<tr><td>정책 엔진</td><td>OPA 없음(인가는 코드와 DB 트리거)</td><td>필요 시 별도 과제</td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="in">
+<p>ITSM 운영환경 배포 절차 · 설계서 <code>ITSM_System_Design.md</code> v0.4.2(§12.3 네트워크 영역, §12.10~12.12 플랫폼·취약점·백업, §12.15 기본값 통제, §14 비기능 요구사항, §16 기술 스택) 기준. 검증 버전은 개발 PC(2026-12-20) 결과이며, 운영 성능 수치가 아닙니다. 예시의 도메인·주소·서버 이름은 자리표시 값입니다.</p>
+<p><a href="../">솔루션 소개 페이지</a> · <a href="../manual/">운영 매뉴얼 (개발 환경 설치·사용)</a> · <a href="../design/">설계서 전문 (v0.4.2)</a></p>
+</div></footer>
+
+<script>
+{
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', async () => {
+      const t = b.nextElementSibling?.textContent ?? '';
+      try { await navigator.clipboard.writeText(t); b.textContent = '복사됨'; }
+      catch { b.textContent = '선택해 복사'; }
+      setTimeout(() => { b.textContent = '복사'; }, 1600);
+    });
+  }
+}
+</script>
+</body>
+</html>

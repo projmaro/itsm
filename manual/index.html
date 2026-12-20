@@ -224,7 +224,7 @@ docker compose up -d mailpit</code></pre></li>
 <p class="note">메일 서비스마다 하루 발송 한도가 있습니다(Gmail 개인 계정 약 500통). 운영은 개인 계정이 아니라 사내 메일 릴레이를 씁니다.</p>
 
 <h3 id="prod">운영 전환 체크리스트</h3>
-<p>개발 구성은 편의를 위해 몇 가지를 단순화했습니다. 운영에 올리기 전에 아래를 모두 바꿉니다(설계서 §12.15.7).</p>
+<p>개발 구성은 편의를 위해 몇 가지를 단순화했습니다. 운영에 올리기 전에 아래를 모두 바꿉니다(설계서 §12.15.7). 폐쇄망 온프레미스 운영환경의 설치 대상·순서, SMTP 릴레이 구축, 오픈 절차 전체는 <a href="../deploy/">운영환경 배포 절차</a>에 있습니다.</p>
 <div class="tw"><table class="stack">
 <thead><tr><th>개발 구성</th><th>운영</th></tr></thead>
 <tbody>
@@ -874,7 +874,7 @@ POST /api/v1/deployments/{changeId}/result    { "outcome": "SUCCESS", "note": "b
 
 <footer class="band"><div class="in">
 <p>ITSM 운영 매뉴얼 · 설계서 <code>ITSM_System_Design.md</code> 기준 · 시험 결과(이 PC, 2026-12-20): 단위 테스트 76건 + 포털 35건 통과, 종단 점검 85/85, 기능 시나리오 289/289, 기본값 통제 점검 75/75, 포털 브라우저 시나리오 13/13. 예시의 번호·버전·호스트명은 개발용 합성 데이터입니다.</p>
-<p><a href="../">솔루션 소개 페이지 (특징·장점)</a> · <a href="../design/">설계서 전문 (v0.4.2)</a></p>
+<p><a href="../">솔루션 소개 페이지 (특징·장점)</a> · <a href="../deploy/">운영환경 배포 절차</a> · <a href="../design/">설계서 전문 (v0.4.2)</a></p>
 </div></footer>
 
 <script>
