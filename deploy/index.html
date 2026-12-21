@@ -117,6 +117,7 @@ footer{font-size:14px;color:var(--mut)}
 </ul>
 </div>
 <p class="cap">예시의 <code>corp.example</code>, <code>10.20.x.x</code>, 서버 이름은 자리표시 값입니다. 버전은 개발 PC에서 검증한 버전이며, 표시가 없는 제품은 조직 표준 지원 버전을 씁니다.</p>
+<div class="note"><p><b>서버에서 치는 명령 전체</b>는 <a href="../install/">운영환경 설치 가이드 (Linux)</a>에 있습니다. Kubernetes 대신 Rocky Linux 9 / RHEL 9 서버 32대에 systemd로 직접 설치하는 경우를 기준으로, 반입 묶음부터 OS 하드닝, 내부 CA, 비밀 금고, 데이터 계층, Keycloak, SMTP 릴레이, 앱, keepalived·nginx, 전 구간 확인과 운영 절차까지 모든 명령을 실었습니다.</p></div>
 </div>
 </header>
 
@@ -388,6 +389,7 @@ npm run typecheck &amp;&amp; npm test                      # 포털 시험 35건
 <!-- ============================================================ 5. SMTP -->
 <section class="band" id="smtp"><div class="in">
 <h2>5. SMTP 메일: 앱 전용 릴레이 한 곳에서 인증·암호화·발신 주소·수신 도메인·발송량을 통제합니다</h2>
+<p class="cap">서버별 명령(패키지·SASL 계정·keepalived VIP·점검표)은 <a href="../install/#smtp">설치 가이드 13장</a>에 같은 설정으로 있습니다.</p>
 <p>ITSM이 보내는 메일은 두 종류입니다. 티켓 알림(notification-service, 계정 <code>svc_notification</code>)과 가입 인증번호(itsm-core, 계정 <code>svc_core</code>)입니다. 앱이 사내 메일 서버에 직접 붙으면 통제가 메일 서버 설정에 흩어집니다. 메일 영역에 <b>앱 전용 릴레이(Postfix 2대)</b>를 두면 아래 다섯 가지를 한 곳에서 강제하고 점검할 수 있습니다.</p>
 <figure class="archw">
 <svg class="arch" viewBox="0 0 1100 250" role="img" aria-label="메일 경로: 앱 두 개가 10587 포트로 인증해 릴레이에 보내고, 릴레이가 다섯 가지 통제를 거친 뒤 인증서를 검증하며 사내 메일 시스템으로 전달하고, 외부 도메인과 인증 없는 접속은 거부한다">
@@ -442,83 +444,147 @@ postconf mail_version                                  # 보안 패치판인지 
 postconf -d smtpd_forbid_bare_newline                  # SMTP 스머글링 대응 옵션 지원 확인 (없으면 패치판 반입)
 semanage port -a -t smtp_port_t -p tcp 10587           # SELinux: 프로젝트 포트에 메일 수신 허용
 firewall-cmd --permanent --new-zone=itsm-apps
-firewall-cmd --permanent --zone=itsm-apps --add-source=10.20.20.0/24   # Kubernetes 작업 노드 대역
+firewall-cmd --permanent --zone=itsm-apps --add-source=10.20.20.0/24   # 앱이 나가는 주소 (Kubernetes: 작업 노드 대역)
+firewall-cmd --permanent --zone=itsm-apps --add-source=10.20.90.10/32  # 점검표를 돌리는 관리망 점검 서버
 firewall-cmd --permanent --zone=itsm-apps --add-port=10587/tcp
-firewall-cmd --reload</code></pre></div>
-<p class="cap">앱 파드는 작업 노드 주소로 나가므로(SNAT) 허용 대역은 작업 노드 대역입니다. 출발 주소를 더 좁히려면 egress 게이트웨이를 둡니다.</p></li>
-<li><p><b>인증서</b>: 내부 CA로 <code>smtp-relay.corp.example</code>(VIP)와 각 서버 이름을 SAN에 넣은 인증서를 발급해 <code>/etc/pki/tls/</code>에 둡니다(개인 키 600, root 소유).</p></li>
-<li><p><b>main.cf</b>: 릴레이 전용 동작, 프로토콜 취약점 대응, TLS, 인증, 속도 제한을 넣습니다.</p>
-<div class="code"><button class="copy" type="button">복사</button><pre><code># /etc/postfix/main.cf (발췌) — ITSM 앱 전용 SMTP 릴레이
-myhostname = smtp-relay1.corp.example
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source address="10.20.40.12/32" protocol value="vrrp" accept'   # 상대 릴레이 (smtp2 에서는 10.20.40.11)
+firewall-cmd --reload
+# VIP 를 갖지 않은 대기 서버에서도 VIP:10587 에 바인딩할 수 있게
+cat &gt; /etc/sysctl.d/91-itsm-vip.conf &lt;&lt;'EOF'
+net.ipv4.ip_nonlocal_bind = 1
+EOF
+sysctl -p /etc/sysctl.d/91-itsm-vip.conf</code></pre></div>
+<p class="cap">앱 파드는 작업 노드 주소로 나가므로(SNAT) 허용 대역은 작업 노드 대역입니다. 출발 주소를 더 좁히려면 egress 게이트웨이를 둡니다. VM으로 설치하면 app1·app2 두 주소(/32)만 넣습니다. 관리망 점검 서버를 빼면 아래 점검표가 방화벽에 막힙니다.</p></li>
+<li><p><b>인증서</b>: 내부 CA로 서버마다 인증서를 발급합니다. smtp1은 SAN에 <code>smtp1.corp.example</code>와 VIP 이름 <code>smtp-relay.corp.example</code>를 넣고 <code>/etc/pki/tls/certs/smtp1.crt</code>, <code>/etc/pki/tls/private/smtp1.key</code>(600, root)에 둡니다. smtp2도 같은 방식입니다.</p></li>
+<li><p><b>main.cf</b>: 패키지 기본 파일을 통째로 바꿉니다. 릴레이 전용 동작, 프로토콜 취약점 대응, TLS, 인증, 접근 제한, 속도 제한이 모두 전역값입니다(이 서버의 smtpd는 앱 제출 포트뿐이므로).</p>
+<div class="warn"><p><b>Postfix <code>main.cf</code>는 줄 끝 주석을 지원하지 않습니다.</b> <code>값 # 설명</code>으로 쓰면 설명까지 값이 되어 <code>postfix check</code>가 <code>bad numerical configuration</code>으로 실패합니다. 주석은 반드시 줄 맨 앞에 씁니다. (2026-12-20 이전 판의 이 절은 줄 끝 주석을 써서 그대로는 기동하지 않았습니다. 아래가 검증한 판입니다.)</p></div>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>cp -p /etc/postfix/main.cf /etc/postfix/main.cf.rpmorig
+cat &gt; /etc/postfix/main.cf &lt;&lt;'EOF'
+# /etc/postfix/main.cf — ITSM 앱 전용 SMTP 릴레이 (smtp1 기준. smtp2 는 myhostname·주소만 다름)
+# 주의: Postfix main.cf 는 줄 끝 주석을 지원하지 않는다. 주석은 반드시 줄 맨 앞 '#' 로 쓴다.
+
+# --- Rocky 9 패키지 기본값 (원본 main.cf 에서 그대로 가져옴)
+compatibility_level = 2
+queue_directory = /var/spool/postfix
+command_directory = /usr/sbin
+daemon_directory = /usr/libexec/postfix
+data_directory = /var/lib/postfix
+mail_owner = postfix
+setgid_group = postdrop
+sendmail_path = /usr/sbin/sendmail.postfix
+newaliases_path = /usr/bin/newaliases.postfix
+mailq_path = /usr/bin/mailq.postfix
+manpage_directory = /usr/share/man
+sample_directory = /usr/share/doc/postfix/samples
+readme_directory = /usr/share/doc/postfix/README_FILES
+html_directory = no
+meta_directory = /etc/postfix
+shlib_directory = /usr/lib64/postfix
+alias_maps = hash:/etc/aliases
+alias_database = hash:/etc/aliases
+
+# --- 릴레이 전용 동작
+myhostname = smtp1.corp.example
 mydomain = corp.example
 myorigin = $mydomain
-inet_interfaces = 127.0.0.1, 10.20.40.11          # 메일 영역 내부 주소만 (0.0.0.0 금지)
+# 자기 주소 + loopback 만 (VIP 는 넣지 않는다: Postfix 가 '로컬 주소 아님' 으로 시작을 거부한다.
+# VIP 수신은 master.cf 의 10.20.40.10:10587 줄이 맡는다). 바깥으로 나가는 연결의 출발 주소도 10.20.40.11 이 된다.
+inet_interfaces = 127.0.0.1, 10.20.40.11
 inet_protocols = ipv4
-mydestination =                                   # 이 서버로 오는 메일은 받지 않는다 (릴레이 전용)
+# 이 서버로 오는 메일은 받지 않는다 (빈 값)
+mydestination =
 local_transport = error:local delivery disabled
-mynetworks = 127.0.0.0/8                          # 앱 대역을 신뢰망에 넣지 않는다 (인증으로만 허용)
-relayhost = [mail.corp.example]:25                # 사내 메일 시스템 (A 방식)
+# 앱 대역을 신뢰망에 넣지 않는다 (인증으로만 허용)
+mynetworks = 127.0.0.0/8
+# 사내 메일 시스템 (A 방식). [ ] = MX 조회 없이 이 이름으로 직접
+relayhost = [mail.corp.example]:25
 
-# 정보 노출·프로토콜 남용 차단
-smtpd_banner = $myhostname ESMTP                  # 제품·버전 숨김
-disable_vrfy_command = yes                        # 계정 탐색 차단
+# --- 정보 노출·프로토콜 남용 차단
+# 제품·버전 숨김
+smtpd_banner = $myhostname ESMTP
+# 계정 탐색 차단 (VRFY → 502)
+disable_vrfy_command = yes
 smtpd_helo_required = yes
 strict_rfc821_envelopes = yes
 smtpd_data_restrictions = reject_unauth_pipelining
-smtpd_forbid_bare_newline = yes                   # SMTP 스머글링(CVE-2023-51764) 대응
-message_size_limit = 2097152                      # 알림·인증 메일은 작다 (첨부 없음)
+smtpd_forbid_unauth_pipelining = yes
+# SMTP 스머글링(CVE-2023-51764) 대응: 맨 LF 줄바꿈을 거부 (3.5.25 에서는 yes = normalize, reject 도 가능)
+smtpd_forbid_bare_newline = reject
+smtpd_forbid_bare_newline_exclusions =
+# 알림·인증 메일은 작다 (첨부 없음)
+message_size_limit = 2097152
 smtpd_recipient_limit = 50
 maximal_queue_lifetime = 1d
 bounce_queue_lifetime = 1d
 notify_classes = resource, software
 2bounce_notice_recipient = postmaster@corp.example
 
-# 앱 → 릴레이 TLS (제출 포트는 master.cf에서 encrypt로 강제)
-smtpd_tls_cert_file = /etc/pki/tls/certs/smtp-relay.crt
-smtpd_tls_key_file = /etc/pki/tls/private/smtp-relay.key
-smtpd_tls_security_level = may
+# --- 앱 → 릴레이 TLS: 이 서버의 smtpd 는 앱 제출 포트뿐이므로 전역으로 TLS 필수(encrypt)
+smtpd_tls_cert_file = /etc/pki/tls/certs/smtp1.crt
+smtpd_tls_key_file = /etc/pki/tls/private/smtp1.key
+smtpd_tls_security_level = encrypt
+# AUTH 는 TLS 안에서만 광고·허용
+smtpd_tls_auth_only = yes
 smtpd_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
 smtpd_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
 smtpd_tls_mandatory_ciphers = high
+# 'high' 에도 들어 있는 RSA 키 교환(전방향 안전성 없음)·SHA1 MAC 암호군 제외 (앱은 Java 21+ → TLS 1.3/ECDHE-GCM)
+smtpd_tls_mandatory_exclude_ciphers = kRSA, SHA1
 smtpd_tls_loglevel = 1
 
-# 릴레이 → 사내 메일 TLS: 상대 인증서를 내부 CA로 검증
+# --- 릴레이 → 사내 메일 TLS: 상대 인증서를 내부 CA 로만 검증 (이름 = mail.corp.example)
 smtp_tls_security_level = secure
 smtp_tls_CAfile = /etc/pki/ca-trust/source/anchors/corp-root-ca.pem
+smtp_tls_CApath =
 smtp_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
 smtp_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
 smtp_tls_mandatory_ciphers = high
 smtp_tls_loglevel = 1
 
-# 인증 (Cyrus SASL, sasldb): 기본은 끄고 제출 포트에서만 켠다
+# --- 인증 (Cyrus SASL, sasldb). 영역(realm) 설정(smtpd_sasl_local_domain)은 비워 둔다 (saslpasswd2 -u 는 myhostname)
 smtpd_sasl_type = cyrus
 smtpd_sasl_path = smtpd
-smtpd_sasl_auth_enable = no
+smtpd_sasl_auth_enable = yes
 smtpd_sasl_security_options = noanonymous, noplaintext
 smtpd_sasl_tls_security_options = noanonymous
 broken_sasl_auth_clients = no
 smtpd_sender_login_maps = hash:/etc/postfix/sender_login
 
-# 속도 제한 (출발 주소 기준, 시작값. 성능 시험으로 조정)
+# --- 접근 제한 (smtpd_delay_reject=yes 기본값이라 모두 RCPT 단계에서 판정)
+# 인증한 계정만
+smtpd_client_restrictions = permit_sasl_authenticated, reject
+# 발신 주소 = 그 계정에 묶인 주소만 (sender_login)
+smtpd_sender_restrictions = reject_non_fqdn_sender, reject_sender_login_mismatch
+smtpd_relay_restrictions = permit_sasl_authenticated, reject
+# 수신 도메인 = 허용 표(사내 도메인)만
+smtpd_recipient_restrictions = reject_non_fqdn_recipient, check_recipient_access hash:/etc/postfix/allowed_recipient_domains, reject
+
+# --- 속도 제한 (출발 주소 기준, 시작값. 성능 시험으로 조정)
 anvil_rate_time_unit = 60s
 smtpd_client_connection_count_limit = 20
 smtpd_client_connection_rate_limit = 120
 smtpd_client_message_rate_limit = 600
 smtpd_client_recipient_rate_limit = 1200
-smtpd_client_auth_rate_limit = 120</code></pre></div>
-<p class="cap"><code>smtpd_forbid_bare_newline</code>은 2023년 말 이후 패치 릴리스(3.5.23·3.6.13·3.7.9·3.8.4 이후)와 그 수정을 백포트한 배포판 패키지에만 있습니다. 1번의 <code>postconf -d</code> 결과로 확인합니다. RHEL 계열은 시스템 암호 정책(<code>update-crypto-policies</code>)이 OpenSSL 전체에 적용되므로 조직 정책(<code>DEFAULT</code> 이상)도 함께 확인합니다.</p></li>
-<li><p><b>master.cf</b>: 기본 25번 수신을 끄고, 앱 전용 제출 포트 10587만 엽니다. 이 포트에서는 TLS 없이는 아무 명령도 받지 않고, 인증한 계정만 자기 주소로, 사내 도메인에만 보낼 수 있습니다.</p>
-<div class="code"><button class="copy" type="button">복사</button><pre><code># /etc/postfix/master.cf (발췌)
-#smtp      inet  n       -       n       -       -       smtpd     ← 기본 25번 수신은 주석 처리
-10587     inet  n       -       n       -       -       smtpd
+smtpd_client_auth_rate_limit = 120
+EOF
+# [smtp2] 만: 이름·주소·인증서
+sed -i -e 's/^myhostname = smtp1/myhostname = smtp2/' \
+       -e 's/^inet_interfaces = 127.0.0.1, 10.20.40.11/inet_interfaces = 127.0.0.1, 10.20.40.12/' \
+       -e 's#/smtp1\.crt#/smtp2.crt#; s#/smtp1\.key#/smtp2.key#' /etc/postfix/main.cf</code></pre></div>
+<p class="cap">VIP(10.20.40.10)를 <code>inet_interfaces</code>에 넣으면 Postfix가 <code>no local interface found</code>로 시작을 거부합니다. VIP 수신은 다음 단계의 <code>master.cf</code> 줄이 맡습니다. <code>smtpd_tls_mandatory_ciphers = high</code>만으로는 TLS 1.2 <code>AES128-SHA</code>(RSA 키 교환·SHA1)가 받아들여져 <code>smtpd_tls_mandatory_exclude_ciphers</code>로 뺍니다.</p></li>
+<li><p><b>master.cf</b>: 기본 25번 수신을 끄고 앱 전용 제출 포트 10587을 자기 주소와 VIP 두 곳에서 엽니다. 이 포트에서는 TLS 없이는 인증·메일 명령을 받지 않고, 인증한 계정만 자기 주소로, 사내 도메인에만 보낼 수 있습니다(제한은 <code>main.cf</code> 전역값).</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>cp -p /etc/postfix/master.cf /etc/postfix/master.cf.rpmorig
+sed -i 's/^smtp      inet  n       -       n       -       -       smtpd/#&amp;/' /etc/postfix/master.cf
+cat &gt;&gt; /etc/postfix/master.cf &lt;&lt;'EOF'
+# --- ITSM 앱 전용 제출 포트 (master.cf 끝에 추가). 기본 'smtp inet' 줄(25번)은 주석 처리한다.
+# 제한·TLS·인증 설정은 main.cf 전역값을 쓴다 (이 서버의 smtpd 는 아래 두 리스너뿐).
+# 10587 = inet_interfaces(127.0.0.1, 자기 주소) 에서 수신
+10587              inet  n       -       n       -       -       smtpd
   -o syslog_name=postfix/itsm-submission
-  -o smtpd_tls_security_level=encrypt
-  -o smtpd_tls_auth_only=yes
-  -o smtpd_sasl_auth_enable=yes
-  -o smtpd_client_restrictions=permit_sasl_authenticated,reject
-  -o smtpd_sender_restrictions=reject_non_fqdn_sender,reject_sender_login_mismatch
-  -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
-  -o smtpd_recipient_restrictions=reject_non_fqdn_recipient,check_recipient_access hash:/etc/postfix/allowed_recipient_domains,reject</code></pre></div></li>
+# VIP 에서 수신 (대기 서버에서도 열리려면 sysctl net.ipv4.ip_nonlocal_bind=1)
+10.20.40.10:10587  inet  n       -       n       -       -       smtpd
+  -o syslog_name=postfix/itsm-submission
+EOF</code></pre></div></li>
 <li><p><b>발신 주소와 수신 도메인 표</b>: 두 계정은 <code>itsm-noreply@corp.example</code>로만 보낼 수 있고, 수신자는 표에 있는 사내 도메인(하위 도메인 포함)만 허용합니다.</p>
 <div class="code"><button class="copy" type="button">복사</button><pre><code># /etc/postfix/sender_login
 itsm-noreply@corp.example    svc_notification, svc_core
@@ -538,7 +604,18 @@ sasldb_path: /etc/sasl2/sasldb2
 bao kv get -field=password itsm/smtp/svc_notification | saslpasswd2 -p -c -u "$(postconf -h myhostname)" svc_notification
 bao kv get -field=password itsm/smtp/svc_core         | saslpasswd2 -p -c -u "$(postconf -h myhostname)" svc_core
 chown root:postfix /etc/sasl2/sasldb2 &amp;&amp; chmod 640 /etc/sasl2/sasldb2
-postfix check &amp;&amp; systemctl enable --now postfix</code></pre></div>
+restorecon -v /etc/sasl2/sasldb2
+
+# inet_interfaces 에 고정 주소를 쓰므로 주소가 잡힌 뒤 시작 (패키지 유닛은 network.target 뒤일 뿐)
+mkdir -p /etc/systemd/system/postfix.service.d
+cat &gt; /etc/systemd/system/postfix.service.d/10-itsm.conf &lt;&lt;'EOF'
+[Unit]
+Wants=network-online.target
+After=network-online.target
+EOF
+systemctl daemon-reload
+postfix check &amp;&amp; systemctl enable --now postfix
+ss -ltn | grep -E ':(25|10587) '      # 127.0.0.1·자기 주소·VIP 의 10587 만 (25 없음)</code></pre></div>
 <p class="cap">영역(realm)은 Postfix가 넘기는 서버 이름(<code>myhostname</code>)과 같아야 합니다. 첫 시험 메일 뒤 메일 로그의 <code>sasl_username=</code> 값이 <code>sender_login</code> 표의 이름과 같은지 확인합니다.</p></li>
 <li><p><b>로그·감시</b>: 메일 로그를 SIEM으로 보내고(<code>sasl_username</code>, 거부 사유 포함) 다음을 경보로 겁니다. 인증 실패 반복, 거부(<code>reject:</code>) 급증, 큐 적체(<code>postqueue -p</code> 100통 이상 또는 30분 이상 지연), 반송 급증, 인증서 만료 60일 전.</p></li>
 <li><p><b>앱 연결</b>: 두 서비스의 운영 설정에서 STARTTLS를 필수로 하고 서버 인증서의 호스트 이름을 검증합니다. 내부 CA는 이미지의 신뢰 저장소에 들어 있습니다(1단계).</p>
@@ -555,11 +632,15 @@ spring:
       "[mail.smtp.starttls.required]": true          # STARTTLS 실패 시 평문으로 떨어지지 않음
       "[mail.smtp.ssl.checkserveridentity]": true    # 인증서 호스트 이름 검증
       "[mail.smtp.ssl.protocols]": "TLSv1.3 TLSv1.2"
+      "[mail.smtp.connectiontimeout]": 5000          # JavaMail 기본값은 무제한 대기
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
 itsm:
   notification:
     from-address: itsm-noreply@corp.example
     allowed-recipient-pattern: '^[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)*corp\.example$'
-# itsm-core: itsm.signup.mail-from: itsm-noreply@corp.example</code></pre></div></li>
+# itsm-core: itsm.signup.mail-from: itsm-noreply@corp.example (기본값 itsm-noreply@example.com 그대로면 릴레이가 553 으로 거부)
+# itsm-core 에도 위 시간 제한 세 줄을 넣는다 (jar 기본 설정에는 개발 프로파일에만 있다)</code></pre></div></li>
 </ol>
 
 <h3>SMTP 취약점과 대응</h3>
@@ -567,9 +648,9 @@ itsm:
 <thead><tr><th>위협</th><th>대응</th></tr></thead>
 <tbody>
 <tr><td>오픈 릴레이 (아무나 중계)</td><td><code>mynetworks</code>에 앱 대역을 넣지 않고 인증한 계정만 중계, 수신 도메인 허용 표 밖은 거부</td></tr>
-<tr><td>평문 인증·도청</td><td>제출 포트 <code>encrypt</code>, <code>smtpd_tls_auth_only</code>, TLS 1.0·1.1과 약한 암호군 금지, 앱은 <code>starttls.required</code></td></tr>
+<tr><td>평문 인증·도청</td><td>제출 포트 <code>encrypt</code>, <code>smtpd_tls_auth_only</code>, TLS 1.0·1.1과 RSA 키 교환·SHA1 암호군 금지, 앱은 <code>starttls.required</code></td></tr>
 <tr><td>STARTTLS 명령 주입·하향 공격</td><td>STARTTLS 전에는 인증·메일 명령을 받지 않음(<code>encrypt</code>), 파이프라이닝 남용 거부, 앱은 평문 폴백 금지</td></tr>
-<tr><td>SMTP 스머글링 (CVE-2023-51764)</td><td><code>smtpd_forbid_bare_newline</code>, 패치판 Postfix 유지</td></tr>
+<tr><td>SMTP 스머글링 (CVE-2023-51764)</td><td><code>smtpd_forbid_bare_newline = reject</code>(맨 LF가 든 메시지 전체 거부), <code>smtpd_forbid_unauth_pipelining</code>, 패치판 Postfix 유지</td></tr>
 <tr><td>발신자 위조·내부 피싱</td><td><code>reject_sender_login_mismatch</code>로 계정당 발신 주소 고정. 사내 메일 시스템에서 발신 도메인 SPF·DKIM·DMARC <code>p=reject</code>(설계서 §11.8)</td></tr>
 <tr><td>계정 무차별 대입</td><td>인증은 TLS 안에서만, <code>smtpd_client_auth_rate_limit</code>, 실패 반복 SIEM 경보, 32자 이상 무작위 비밀번호, 분기별 교체</td></tr>
 <tr><td>계정 탐색·정보 노출</td><td><code>VRFY</code> 끄기, 배너에서 제품·버전 제거, 반송 메일은 운영자 메일함으로</td></tr>
@@ -581,28 +662,37 @@ itsm:
 </tbody></table></div>
 
 <h3 id="smtp-check">릴레이 점검표 (오픈 전·분기마다)</h3>
-<p>관리망의 점검 서버에서 <code>nc</code>(평문)와 <code>openssl s_client</code>(TLS)로 실제로 시도해 확인합니다. 결과는 감사 증적으로 보관합니다(DC-10).</p>
-<div class="code"><button class="copy" type="button">복사</button><pre><code># 평문 접속: EHLO 응답에 AUTH가 없어야 하고, MAIL FROM은 530이어야 한다
-printf 'EHLO check\r\nMAIL FROM:&lt;itsm-noreply@corp.example&gt;\r\nQUIT\r\n' | nc smtp-relay.corp.example 10587
-# TLS 접속 (구버전 TLS는 실패해야 한다)
-openssl s_client -starttls smtp -connect smtp-relay.corp.example:10587 -servername smtp-relay.corp.example -crlf -quiet
-openssl s_client -starttls smtp -connect smtp-relay.corp.example:10587 -tls1_1 &lt;/dev/null   # 실패가 정상</code></pre></div>
+<p>관리망의 점검 서버에서 <code>nc</code>(평문)와 <code>openssl s_client</code>(TLS)로 실제로 시도해 확인합니다. 인증·발신 주소·수신 도메인 항목은 Python <code>smtplib</code>로 시도하고, 비밀번호는 <code>umask 077</code>로 만든 파일에서 읽습니다. 결과는 감사 증적으로 보관합니다(DC-10).</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>R=smtp-relay.corp.example
+# 1) 평문: EHLO 에 AUTH 없음, MAIL FROM 은 530. 한꺼번에 보내면 554 protocol synchronization 이므로 1초씩 쉰다
+{ sleep 1; printf 'EHLO check.corp.example\r\n'; sleep 1; printf 'MAIL FROM:&lt;itsm-noreply@corp.example&gt;\r\n'; sleep 1; printf 'QUIT\r\n'; } | nc $R 10587
+# 2) TLS + 인증서 이름 검증, 인증 없이 VRFY(502)·RCPT(554)
+{ sleep 1; printf 'EHLO check.corp.example\r\n'; sleep 1; printf 'VRFY postmaster\r\n'; sleep 1; printf 'MAIL FROM:&lt;itsm-noreply@corp.example&gt;\r\n'; sleep 1; printf 'RCPT TO:&lt;user1@corp.example&gt;\r\n'; sleep 1; printf 'QUIT\r\n'; } \
+  | openssl s_client -starttls smtp -connect $R:10587 -servername $R -verify_return_error -verify_hostname $R -crlf -quiet
+# 3) TLS 1.0/1.1 은 서버가 거부해야 한다. 점검 서버 OpenSSL 정책이 먼저 막으므로 정책을 풀고 시도한다
+OPENSSL_CONF=/dev/null openssl s_client -starttls smtp -connect $R:10587 -tls1_1 -cipher 'DEFAULT:@SECLEVEL=0' &lt;/dev/null    # alert protocol version 이 정상
+# 4) RSA 키 교환·SHA1 암호군 거부
+OPENSSL_CONF=/dev/null openssl s_client -starttls smtp -connect $R:10587 -tls1_2 -cipher 'AES128-SHA:@SECLEVEL=0' &lt;/dev/null   # handshake failure 가 정상
+# 5) 25번
+nc -vz -w 3 $R 25                                  # Connection refused</code></pre></div>
 <div class="tw"><table class="stack">
-<thead><tr><th>시도</th><th>기대 결과</th></tr></thead>
+<thead><tr><th>시도</th><th>기대 결과 (검증 때 실제 응답)</th></tr></thead>
 <tbody>
 <tr><td>평문으로 EHLO</td><td>AUTH 광고 없음</td></tr>
-<tr><td>평문으로 MAIL FROM</td><td><code>530</code> STARTTLS 먼저</td></tr>
-<tr><td>TLS 1.1 이하 연결</td><td>핸드셰이크 실패</td></tr>
-<tr><td>TLS 후 인증 없이 RCPT</td><td><code>554</code> 또는 <code>530</code> 거부</td></tr>
-<tr><td>틀린 비밀번호 반복</td><td><code>535</code>, 한도 넘으면 <code>421</code>/<code>450</code>, SIEM 경보</td></tr>
+<tr><td>평문으로 MAIL FROM·AUTH·VRFY</td><td><code>530 5.7.0 Must issue a STARTTLS command first</code></td></tr>
+<tr><td>TLS 1.1 이하 연결</td><td>서버가 <code>alert protocol version</code>으로 거부</td></tr>
+<tr><td>TLS 1.2 <code>AES128-SHA</code> (RSA 키 교환·SHA1)</td><td><code>handshake failure</code></td></tr>
+<tr><td>TLS 후 인증 없이 RCPT</td><td><code>554 5.7.1 … Client host rejected: Access denied</code></td></tr>
+<tr><td>틀린 비밀번호 반복</td><td><code>535</code>, 한도를 넘으면 <code>450 4.7.1 too many AUTH commands</code>(그 시간 동안 같은 주소는 올바른 비밀번호도 450), SIEM 경보</td></tr>
 <tr><td><code>svc_notification</code>으로 다른 발신 주소</td><td><code>553</code> 발신 주소 소유 아님</td></tr>
 <tr><td>인증 후 사외 도메인 수신자</td><td><code>554</code> 수신자 거부</td></tr>
-<tr><td>인증 후 사내 주소로 시험 메일</td><td>사내 메일함 도착, 로그에 <code>sasl_username</code></td></tr>
-<tr><td><code>VRFY postmaster</code></td><td><code>502</code> 꺼짐</td></tr>
+<tr><td>인증 후 사내 주소로 시험 메일</td><td>사내 메일함 도착, 로그에 <code>sasl_username</code>과 <code>Verified TLS connection</code></td></tr>
+<tr><td><code>VRFY postmaster</code> (TLS 후)</td><td><code>502</code> 꺼짐</td></tr>
 <tr><td>25번 포트 접속</td><td>연결 거부 (수신 꺼짐)</td></tr>
-<tr><td>앱 대역이 아닌 곳에서 10587 접속</td><td>방화벽 차단</td></tr>
+<tr><td>앱 대역·점검 서버가 아닌 곳에서 10587 접속</td><td>방화벽 차단</td></tr>
 <tr><td>릴레이에서 인터넷 25번으로 연결</td><td>방화벽 차단</td></tr>
 </tbody></table></div>
+<p class="cap">이 절의 설정과 점검표는 Rocky Linux 9.9(Postfix 3.5.25, keepalived 2.2.8) 컨테이너에서 두 대 릴레이와 사내 메일 서버 흉내를 띄워 확인했습니다. 맨 LF 스머글링 시도는 메시지 전체가 거부됐고, VIP 전환 뒤에도 바로 발송됐습니다. 실제 사내 메일 서버의 인증서가 <code>mail.corp.example</code> 이름으로 내부 CA에서 발급돼야 <code>smtp_tls_security_level = secure</code>가 통과합니다.</p>
 <p class="note">개발 PC의 Mailpit과 <code>set-smtp-relay.py</code>(실제 메일함 시험용)는 운영에 들이지 않습니다. 운영 메일은 이 릴레이로만 나갑니다.</p>
 </div></section>
 
@@ -745,7 +835,7 @@ openssl s_client -starttls smtp -connect smtp-relay.corp.example:10587 -tls1_1 &
 
 <footer class="band"><div class="in">
 <p>ITSM 운영환경 배포 절차 · 설계서 <code>ITSM_System_Design.md</code> v0.4.2(§12.3 네트워크 영역, §12.10~12.12 플랫폼·취약점·백업, §12.15 기본값 통제, §14 비기능 요구사항, §16 기술 스택) 기준. 검증 버전은 개발 PC(2026-12-20) 결과이며, 운영 성능 수치가 아닙니다. 예시의 도메인·주소·서버 이름은 자리표시 값입니다.</p>
-<p><a href="../">솔루션 소개 페이지</a> · <a href="../manual/">운영 매뉴얼 (개발 환경 설치·사용)</a> · <a href="../design/">설계서 전문 (v0.4.2)</a></p>
+<p><a href="../install/">운영환경 설치 가이드 (Linux, 명령어 수준)</a> · <a href="../">솔루션 소개 페이지</a> · <a href="../manual/">운영 매뉴얼 (개발 환경 설치·사용)</a> · <a href="../design/">설계서 전문 (v0.4.2)</a></p>
 </div></footer>
 
 <script>
