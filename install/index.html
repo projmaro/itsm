@@ -1268,7 +1268,7 @@ exit
 
 # [mgmt1 root] 스테이징 정리
 shred -u /home/$U/stage/$H/$H.key; rm -rf /home/$U/stage/$H</code></pre></div>
-<p class="cap">결과는 모든 서버에서 같은 위치입니다: <code>/etc/pki/tls/certs/&lt;짧은 이름&gt;.crt</code>(0644), <code>/etc/pki/tls/private/&lt;짧은 이름&gt;.key</code>(root 0600), 사내 루트 <code>/etc/pki/ca-trust/source/anchors/corp-root-ca.pem</code>. 서비스 계정이 키를 읽어야 하면 각 장에서 소유자나 복사본을 따로 만듭니다. 클라이언트 인증서(<code>kfops_r8w2</code> 등)는 같은 방법으로 쓰일 서버의 <code>/root/</code>에 옮깁니다.</p>
+<p class="cap">결과는 모든 서버에서 같은 위치입니다: <code>/etc/pki/tls/certs/&lt;짧은 이름&gt;.crt</code>(0644), <code>/etc/pki/tls/private/&lt;짧은 이름&gt;.key</code>(root 0600), 사내 루트 <code>/etc/pki/ca-trust/source/anchors/corp-root-ca.pem</code>. 이 원본은 늘 root 0600으로 둡니다. root가 아닌 계정으로 도는 서비스(OpenBao·PostgreSQL·pgBackRest·Kafka·OpenSearch·Valkey·RustFS·Keycloak·앱)는 각 장에서 만드는 <b>서비스 전용 사본</b>을 읽습니다. 4.3을 다시 해도(인증서 갱신·서버 추가) 사본은 그대로라 서비스가 키를 잃지 않고, 갱신 때는 18.4에서 사본을 함께 다시 만듭니다. 클라이언트 인증서(<code>kfops_r8w2</code> 등)는 같은 방법으로 쓰일 서버의 <code>/root/</code>에 옮깁니다.</p>
 <h3>4.4 확인과 만료 감시</h3>
 <p class="host">[mgmt1]</p>
 <div class="code"><button class="copy" type="button">복사</button><pre><code>CA=/root/ca/corp-root-ca.pem; I=/root/ca/issued
@@ -1360,7 +1360,7 @@ cd /; rm -rf "$T"</code></pre></div>
 <h3>5.2 인증서·디렉터리·설정</h3>
 <p class="host">[bao1~3]</p>
 <div class="code"><button class="copy" type="button">복사</button><pre><code>N=1; H=bao$N; IP=10.20.50.6$N                   # bao2: N=2, bao3: N=3
-chown openbao:openbao /etc/pki/tls/private/$H.key &amp;&amp; chmod 0600 /etc/pki/tls/private/$H.key   # 4.3 에서 배포한 키를 서비스 사용자만 읽게
+install -o openbao -g openbao -m 0600 /etc/pki/tls/private/$H.key /etc/pki/tls/private/$H-openbao.key   # 서비스 전용 사본 (원본은 root 0600 그대로, 갱신은 18.4)
 install -d -o openbao -g openbao -m 0700 /var/lib/openbao /var/log/openbao
 chown root:openbao /etc/openbao /etc/openbao/openbao.hcl /etc/openbao/openbao.env
 chmod 0750 /etc/openbao; chmod 0640 /etc/openbao/openbao.hcl /etc/openbao/openbao.env
@@ -1381,7 +1381,7 @@ listener "tcp" {
   address         = "$IP:18200"
   cluster_address = "$IP:18201"
   tls_cert_file   = "/etc/pki/tls/certs/$H.crt"
-  tls_key_file    = "/etc/pki/tls/private/$H.key"
+  tls_key_file    = "/etc/pki/tls/private/$H-openbao.key"
   tls_min_version = "tls12"
 }
 
@@ -1779,10 +1779,12 @@ dnf -y install postgresql18 unzip             # [mgmt1] 점검용 psql, jar 풀�
 <p class="cap">PGDG 실행 파일(<code>/usr/pgsql-18/bin/postgres</code>)은 SELinux에서 <code>unconfined_service_t</code>로 돕니다(정책 파일로 확인). 포트 레이블은 정책이 바뀌어도 15432 바인드가 막히지 않도록 미리 맞춰 둡니다. PGDG는 OS 마이너 버전별로 빌드되므로, OS 마이너가 오르면 미러도 다시 받습니다.</p>
 <h3>6.2 인증서</h3>
 <p>4.2에서 발급한 db1·db2·bkp1 서버 인증서가 4.3 방법으로 <code>/etc/pki/tls/</code>에 있어야 합니다.</p>
-<p class="host">[db1, db2, bkp1] PostgreSQL·pgBackRest가 postgres 사용자로 돌므로 키 소유자를 postgres로</p>
+<p class="host">[db1, db2, bkp1] PostgreSQL·pgBackRest가 postgres 사용자로 돌므로 postgres 소유 사본을 만든다 (원본은 root 0600 그대로)</p>
 <div class="code"><button class="copy" type="button">복사</button><pre><code>H=$(hostname -s)                              # db1 / db2 / bkp1
-chown postgres:postgres /etc/pki/tls/private/$H.key &amp;&amp; chmod 0600 /etc/pki/tls/private/$H.key</code></pre></div>
-<p class="cap">호스트 인증서 한 장(serverAuth+clientAuth)을 PostgreSQL 서버 인증서, pgBackRest TLS 서버 인증서, pgBackRest 클라이언트 인증서로 함께 씁니다.</p>
+case $H in bkp*) S=pgbackrest ;; *) S=postgres ;; esac   # db1·db2: PostgreSQL·pgBackRest 가 함께 쓰는 $H-postgres.key / bkp1: $H-pgbackrest.key
+install -o postgres -g postgres -m 0600 /etc/pki/tls/private/$H.key /etc/pki/tls/private/$H-$S.key   # 서비스 전용 사본 (원본은 root 0600 그대로, 갱신은 18.4)
+restorecon -F /etc/pki/tls/private/$H-$S.key</code></pre></div>
+<p class="cap">호스트 인증서 한 장(serverAuth+clientAuth)을 PostgreSQL 서버 인증서, pgBackRest TLS 서버 인증서, pgBackRest 클라이언트 인증서로 함께 씁니다. 키는 위에서 만든 사본을 씁니다.</p>
 <h3>6.3 클러스터 초기화와 설정 (db1)</h3>
 <p class="host">[db1]</p>
 <div class="code"><button class="copy" type="button">복사</button><pre><code># 슈퍼유저 이름은 예측하기 어렵게, 비밀번호 없음. builtin C.UTF-8 로캘(glibc 갱신에 정렬이 흔들리지 않음)
@@ -1800,7 +1802,7 @@ cat &gt; $D/conf.d/01-host.conf &lt;&lt;'EOF'
 # 호스트별 (db1). db2 는 10.20.50.12, db2.crt, db2.key
 listen_addresses = 'localhost,10.20.50.11'
 ssl_cert_file = '/etc/pki/tls/certs/db1.crt'
-ssl_key_file = '/etc/pki/tls/private/db1.key'
+ssl_key_file = '/etc/pki/tls/private/db1-postgres.key'
 EOF
 
 cat &gt; $D/conf.d/10-itsm.conf &lt;&lt;'EOF'
@@ -1989,7 +1991,7 @@ sudo -u postgres /usr/pgsql-18/bin/pg_basebackup \
 cat &gt; /var/lib/pgsql/18/data/conf.d/01-host.conf &lt;&lt;'EOF'
 listen_addresses = 'localhost,10.20.50.12'
 ssl_cert_file = '/etc/pki/tls/certs/db2.crt'
-ssl_key_file = '/etc/pki/tls/private/db2.key'
+ssl_key_file = '/etc/pki/tls/private/db2-postgres.key'
 EOF
 chown postgres:postgres /var/lib/pgsql/18/data/conf.d/01-host.conf &amp;&amp; chmod 0600 /var/lib/pgsql/18/data/conf.d/01-host.conf
 # .pgsql_profile, 6.3 의 drop-in, 6.4 의 tuned 도 db1 과 똑같이 둔다
@@ -2022,7 +2024,7 @@ sudo -u postgres /usr/pgsql-18/bin/pg_basebackup \
 cat &gt; /var/lib/pgsql/18/data/conf.d/01-host.conf &lt;&lt;'EOF'
 listen_addresses = 'localhost,10.20.50.11'
 ssl_cert_file = '/etc/pki/tls/certs/db1.crt'
-ssl_key_file = '/etc/pki/tls/private/db1.key'
+ssl_key_file = '/etc/pki/tls/private/db1-postgres.key'
 EOF
 chown postgres:postgres /var/lib/pgsql/18/data/conf.d/01-host.conf &amp;&amp; chmod 0600 /var/lib/pgsql/18/data/conf.d/01-host.conf
 systemctl enable --now postgresql-18
@@ -2058,7 +2060,7 @@ tls-server-address=10.20.50.71
 tls-server-port=18432
 tls-server-ca-file=/etc/pki/ca-trust/source/anchors/corp-root-ca.pem
 tls-server-cert-file=/etc/pki/tls/certs/bkp1.crt
-tls-server-key-file=/etc/pki/tls/private/bkp1.key
+tls-server-key-file=/etc/pki/tls/private/bkp1-pgbackrest.key
 tls-server-auth=db1.corp.example=itsm
 tls-server-auth=db2.corp.example=itsm
 
@@ -2068,7 +2070,7 @@ pg1-host-type=tls
 pg1-host-port=18432
 pg1-host-ca-file=/etc/pki/ca-trust/source/anchors/corp-root-ca.pem
 pg1-host-cert-file=/etc/pki/tls/certs/bkp1.crt
-pg1-host-key-file=/etc/pki/tls/private/bkp1.key
+pg1-host-key-file=/etc/pki/tls/private/bkp1-pgbackrest.key
 pg1-path=/var/lib/pgsql/18/data
 pg1-port=15432
 pg1-socket-path=/run/postgresql
@@ -2078,7 +2080,7 @@ pg2-host-type=tls
 pg2-host-port=18432
 pg2-host-ca-file=/etc/pki/ca-trust/source/anchors/corp-root-ca.pem
 pg2-host-cert-file=/etc/pki/tls/certs/bkp1.crt
-pg2-host-key-file=/etc/pki/tls/private/bkp1.key
+pg2-host-key-file=/etc/pki/tls/private/bkp1-pgbackrest.key
 pg2-path=/var/lib/pgsql/18/data
 pg2-port=15432
 pg2-socket-path=/run/postgresql
@@ -2100,7 +2102,7 @@ repo1-host-type=tls
 repo1-host-port=18432
 repo1-host-ca-file=/etc/pki/ca-trust/source/anchors/corp-root-ca.pem
 repo1-host-cert-file=/etc/pki/tls/certs/$H.crt
-repo1-host-key-file=/etc/pki/tls/private/$H.key
+repo1-host-key-file=/etc/pki/tls/private/$H-postgres.key
 archive-async=y
 spool-path=/var/spool/pgbackrest
 process-max=2
@@ -2113,7 +2115,7 @@ tls-server-address=$IP
 tls-server-port=18432
 tls-server-ca-file=/etc/pki/ca-trust/source/anchors/corp-root-ca.pem
 tls-server-cert-file=/etc/pki/tls/certs/$H.crt
-tls-server-key-file=/etc/pki/tls/private/$H.key
+tls-server-key-file=/etc/pki/tls/private/$H-postgres.key
 tls-server-auth=bkp1.corp.example=itsm
 
 [itsm]
@@ -2837,8 +2839,10 @@ ldd /opt/valkey/bin/valkey-server | grep 'not found'      # 출력 없어야 함
 useradd --system --home-dir /var/lib/valkey --no-create-home --shell /sbin/nologin valkey
 # /etc/valkey 는 valkey 소유 0700: CONFIG REWRITE·Sentinel 이 같은 디렉터리에 임시 파일을 만들고 rename 한다
 install -d -o valkey -g valkey -m 0700 /var/lib/valkey /etc/valkey
-chown valkey:valkey /etc/pki/tls/private/$H.key &amp;&amp; chmod 0600 /etc/pki/tls/private/$H.key
-restorecon -Rv /opt/valkey /etc/valkey /var/lib/valkey /etc/pki/tls
+install -d -o valkey -g valkey -m 0700 /etc/valkey/tls   # 서비스 전용 사본 (원본은 root 0600 그대로, 갱신은 18.4)
+install -o valkey -g valkey -m 0644 /etc/pki/tls/certs/$H.crt /etc/valkey/tls/$H.crt
+install -o valkey -g valkey -m 0600 /etc/pki/tls/private/$H.key /etc/valkey/tls/$H.key
+restorecon -Rv /opt/valkey /etc/valkey /var/lib/valkey
 
 # 커널 설정 (fork 기반 RDB/AOF 재작성이 메모리 부족으로 실패하지 않게)
 cat &gt; /etc/sysctl.d/91-valkey.conf &lt;&lt;'EOF'
@@ -2896,8 +2900,8 @@ bind $MY_IP
 protected-mode yes
 port 0
 tls-port 16379
-tls-cert-file /etc/pki/tls/certs/cache$N.crt
-tls-key-file /etc/pki/tls/private/cache$N.key
+tls-cert-file /etc/valkey/tls/cache$N.crt
+tls-key-file /etc/valkey/tls/cache$N.key
 tls-ca-cert-file /etc/pki/ca-trust/source/anchors/corp-root-ca.pem
 tls-auth-clients no
 tls-replication yes
@@ -2941,8 +2945,8 @@ bind $MY_IP
 protected-mode yes
 port 0
 tls-port 16380
-tls-cert-file /etc/pki/tls/certs/cache$N.crt
-tls-key-file /etc/pki/tls/private/cache$N.key
+tls-cert-file /etc/valkey/tls/cache$N.crt
+tls-key-file /etc/valkey/tls/cache$N.key
 tls-ca-cert-file /etc/pki/ca-trust/source/anchors/corp-root-ca.pem
 tls-auth-clients no
 tls-replication yes
@@ -3275,8 +3279,8 @@ chmod -R u=rwX,g=rX,o= /opt/keycloak-26.8.3
 chmod 0750 /opt/keycloak/bin/*.sh
 install -d -o keycloak -g keycloak -m 0750 /opt/keycloak/data /var/log/keycloak
 install -d -o root -g root -m 0700 /etc/keycloak
-H=$(hostname -s); chown keycloak:keycloak /etc/pki/tls/private/$H.key &amp;&amp; chmod 0600 /etc/pki/tls/private/$H.key
-restorecon -Rv /opt/keycloak-26.8.3 /etc/keycloak /var/log/keycloak</code></pre></div>
+H=$(hostname -s); install -o keycloak -g keycloak -m 0600 /etc/pki/tls/private/$H.key /etc/pki/tls/private/$H-keycloak.key   # 서비스 전용 사본 (원본은 root 0600 그대로, 갱신은 18.4)
+restorecon -Rv /opt/keycloak-26.8.3 /etc/keycloak /var/log/keycloak /etc/pki/tls/private/$H-keycloak.key</code></pre></div>
 <h3>12.2 keycloak.conf · 비밀 환경 파일 · 빌드 · 유닛</h3>
 <p class="host">[sso1, sso2]</p>
 <div class="code"><button class="copy" type="button">복사</button><pre><code>N=1; IP=10.20.20.2$N                    # sso2: N=2
@@ -3303,7 +3307,7 @@ http-enabled=false
 http-host=$IP
 https-port=18180
 https-certificate-file=/etc/pki/tls/certs/sso$N.crt
-https-certificate-key-file=/etc/pki/tls/private/sso$N.key
+https-certificate-key-file=/etc/pki/tls/private/sso$N-keycloak.key
 https-protocols=TLSv1.3,TLSv1.2
 
 # ---- 관리 인터페이스 (health/metrics): 18190, HTTPS 상속, 같은 IP
@@ -4923,21 +4927,31 @@ dnf history list | head; dnf -y history undo last</code></pre></div>
 /root/ca/bin/issue-cert.sh px1 itsm.corp.example,sso.corp.example,sso-admin.corp.example
 openssl x509 -in /root/ca/issued/px1/px1.crt -noout -subject -enddate -ext subjectAltName</code></pre></div>
 <p class="host">[해당 서버] 서비스별 (자기 역할의 줄만)</p>
-<div class="code"><button class="copy" type="button">복사</button><pre><code># 4.3 방법으로 새 crt/key 를 /etc/pki/tls/ 에 둔 뒤, 그 인증서를 쓰는 서비스만 다시 읽힌다
-nginx -t &amp;&amp; systemctl reload nginx                         # px·evt
-systemctl restart postfix                                   # smtp
-systemctl restart postgresql-18                             # db (대기 db2 먼저)
-systemctl restart kafka                                     # 18.5 순서
-H=$(hostname -s); install -o opensearch -g opensearch -m 0640 /etc/pki/tls/certs/$H.crt /etc/opensearch/certs/ &amp;&amp; \
+<div class="code"><button class="copy" type="button">복사</button><pre><code># 4.3 방법으로 새 crt/key(원본, root 0600)를 /etc/pki/tls/ 에 둔 뒤, 그 인증서를 쓰는 서비스의 사본을 다시 만들고 그 서비스만 다시 읽힌다
+# 사본이 옛 키로 남으면 새 인증서와 짝이 어긋나 다음 재시작 때 서비스가 뜨지 않는다 → 원본 배포와 사본 갱신은 한 번에
+H=$(hostname -s)
+nginx -t &amp;&amp; systemctl reload nginx                         # px·evt (원본을 root 로 읽음)
+systemctl restart postfix                                   # smtp (원본을 root 로 읽음)
+install -o postgres -g postgres -m 0600 /etc/pki/tls/private/$H.key /etc/pki/tls/private/$H-postgres.key &amp;&amp; \
+  systemctl reload postgresql-18 &amp;&amp; systemctl restart pgbackrest   # db (대기 db2 먼저). reload 로 새 인증서를 읽어 장애 전환이 없다
+install -o postgres -g postgres -m 0600 /etc/pki/tls/private/$H.key /etc/pki/tls/private/$H-pgbackrest.key &amp;&amp; \
+  systemctl restart pgbackrest                              # bkp1
+# kafka: 8.2 블록을 다시 친다(새 키 암호로 암호화한 키 + 인증서 → /etc/kafka/tls/$H.pem) → 18.5 순서로 한 대씩 재시작
+install -o opensearch -g opensearch -m 0640 /etc/pki/tls/certs/$H.crt /etc/opensearch/certs/ &amp;&amp; \
   install -o opensearch -g opensearch -m 0600 /etc/pki/tls/private/$H.key /etc/opensearch/certs/ &amp;&amp; systemctl restart opensearch
-systemctl restart valkey valkey-sentinel                    # cache (replica 먼저, primary 는 10.5 로 옮긴 뒤)
-H=$(hostname -s); install -o root -g rustfs -m 0644 /etc/pki/tls/certs/$H.crt /etc/rustfs/tls/rustfs_cert.pem &amp;&amp; \
+install -o valkey -g valkey -m 0644 /etc/pki/tls/certs/$H.crt /etc/valkey/tls/ &amp;&amp; \
+  install -o valkey -g valkey -m 0600 /etc/pki/tls/private/$H.key /etc/valkey/tls/ &amp;&amp; \
+  systemctl restart valkey valkey-sentinel                  # cache (replica 먼저, primary 는 10.5 로 옮긴 뒤)
+install -o root -g rustfs -m 0644 /etc/pki/tls/certs/$H.crt /etc/rustfs/tls/rustfs_cert.pem &amp;&amp; \
   install -o root -g rustfs -m 0640 /etc/pki/tls/private/$H.key /etc/rustfs/tls/rustfs_key.pem &amp;&amp; systemctl restart rustfs
-systemctl restart keycloak                                  # sso (키 소유자 keycloak 확인)
-systemctl restart openbao                                   # bao → 봉인 해제 (5.8)
-H=$(hostname -s); install -m 0644 -o root -g itsm /etc/pki/tls/certs/$H.crt /etc/itsm/tls/app.crt &amp;&amp; \
-  install -m 0640 -o root -g itsm /etc/pki/tls/private/$H.key /etc/itsm/tls/app.key &amp;&amp; systemctl restart itsm@itsm-core</code></pre></div>
-<p class="cap">서버 인증서 유효 기간은 <code>issue-cert.sh</code> 기본값 825일(<code>CERT_DAYS</code>로 바꿈)입니다. 4.4의 만료 감시나 17.1의 만료일 확인 루프를 월 1회 돌려 60일 안에 끝나는 것을 갱신합니다. 루트 CA를 바꾸는 일은 모든 서버의 신뢰 저장소를 먼저 두 CA로 늘린 뒤 진행하는 별도 작업입니다.</p>
+install -o keycloak -g keycloak -m 0600 /etc/pki/tls/private/$H.key /etc/pki/tls/private/$H-keycloak.key &amp;&amp; \
+  systemctl restart keycloak                                # sso (한 대씩)
+install -o openbao -g openbao -m 0600 /etc/pki/tls/private/$H.key /etc/pki/tls/private/$H-openbao.key &amp;&amp; \
+  systemctl kill --kill-whom=main --signal=HUP openbao      # bao: 인증서만 다시 읽는다 (재시작하면 봉인되어 5.8 봉인 해제가 필요)
+install -m 0644 -o root -g itsm /etc/pki/tls/certs/$H.crt /etc/itsm/tls/app.crt &amp;&amp; \
+  install -m 0640 -o root -g itsm /etc/pki/tls/private/$H.key /etc/itsm/tls/app.key &amp;&amp; systemctl restart itsm@itsm-core
+ls -l /etc/pki/tls/private/ /etc/valkey/tls/ 2&gt;/dev/null   # 원본은 root, 사본은 서비스 계정 소유인지</code></pre></div>
+<p class="cap">서버 인증서 유효 기간은 <code>issue-cert.sh</code> 기본값 825일(<code>CERT_DAYS</code>로 바꿈)입니다. 4.4의 만료 감시나 17.1의 만료일 확인 루프를 월 1회 돌려 60일 안에 끝나는 것을 갱신하고, 갱신 뒤에도 같은 루프로 각 포트가 새 만료일을 내놓는지 봅니다. 원본 키는 4.3이 늘 root 0600으로 덮어쓰고 서비스는 사본을 읽으므로(설계서 결정 21), 사본을 다시 만들지 않으면 서비스가 옛 키로 남습니다. 루트 CA를 바꾸는 일은 모든 서버의 신뢰 저장소를 먼저 두 CA로 늘린 뒤 진행하는 별도 작업입니다.</p>
 <h3 id="ops-rotate">18.5 Kafka 롤링 재시작</h3>
 <p class="host">[kafka1~3]</p>
 <div class="code"><button class="copy" type="button">복사</button><pre><code># [kafka1~3 중 하나씩] 한 대 재시작 → 복제 부족 0 확인 → 다음 노드

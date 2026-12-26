@@ -96,7 +96,7 @@ footer{font-size:14px;color:var(--mut)}
 <span class="tab">운영환경 설치 자동화 · Ansible (ansible-core 2.14, 컬렉션 없음) · Linux·Kubernetes 두 방식 · 설계서 v0.4.4 기준</span>
 <h1>설정 파일을 고치고, 파일을 올리고, 한 줄로 설치합니다</h1>
 <p class="lead">두 설치 가이드의 명령을 Ansible 역할 32개와 플레이북 71개로 옮겼습니다. 운영자는 인벤토리 YAML을 고치고 <code>upload/</code>에 공개키와 반입 묶음을 올린 뒤 <code>bin/itsm-install linux all</code>을 칩니다. 키 보관자의 봉인 해제, 루트 토큰, CA 키 암호처럼 사람이 그 자리에 있어야 하는 일만 숨김 입력으로 묻습니다.</p>
-<p class="cap" style="margin-top:10px">명령 하나하나의 뜻은 <a href="../install/">설치 가이드 (Linux)</a>와 <a href="../install-k8s/">설치 가이드 (Kubernetes)</a>에 있습니다. 역할과 플레이북에 가이드 절 번호를 그대로 적어 두었습니다. 코드는 저장소의 <code>deploy/ansible/</code>에 있습니다. 빈 서버에서 오픈까지 누가 언제 무엇을 하는지는 <a href="../ansible-runbook/">온프레미스 신규 구축 절차</a>에 단계별로 적었습니다.</p>
+<p class="cap" style="margin-top:10px">명령 하나하나의 뜻은 <a href="../install/">설치 가이드 (Linux)</a>와 <a href="../install-k8s/">설치 가이드 (Kubernetes)</a>에 있습니다. 역할과 플레이북에 가이드 절 번호를 그대로 적어 두었습니다. 코드(<code>deploy/ansible/</code>)는 비공개 사내 저장소에만 두며, 이 공개 사이트에는 올리지 않습니다. 빈 서버에서 오픈까지 누가 언제 무엇을 하는지는 <a href="../ansible-runbook/">온프레미스 신규 구축 절차</a>에 단계별로 적었습니다.</p>
 
 <div class="road" aria-label="운영자가 하는 일">
   <div><span class="t">① 편집</span><b>설정 YAML</b>
@@ -267,7 +267,7 @@ ansible-playbook playbooks/08-kafka.yml -K   # 플레이북 하나만</code></pr
 
 <section class="band" id="ops"><div class="in">
 <h2>운영: 장애 전환·패치·인증서·비밀값 교체도 같은 방식으로</h2>
-<p>설치 뒤의 반복 작업도 플레이북입니다. 자세한 순서와 주의는 <code>deploy/ansible/README-ops.md</code>에 있습니다. 점검 창에서 칠 것은 표에 적었습니다.</p>
+<p>설치 뒤의 반복 작업도 플레이북입니다. 자세한 순서와 주의는 비공개 사내 저장소의 <code>deploy/ansible/README-ops.md</code>에 있습니다. 점검 창에서 칠 것은 표에 적었습니다.</p>
 <div class="tw"><table class="stack">
 <thead><tr><th>무엇</th><th>플레이북</th><th>가이드</th></tr></thead>
 <tbody>
@@ -354,7 +354,6 @@ ansible-playbook playbooks/08-kafka.yml -K   # 플레이북 하나만</code></pr
 <div class="tw"><table class="stack">
 <thead><tr><th>곳</th><th>가이드</th><th>자동화</th><th>왜</th></tr></thead>
 <tbody>
-<tr><td>서비스가 읽는 개인 키 (5·6·7·10장)</td><td>4.3 에서 배포한 키를 서비스 계정으로 chown</td><td>원본은 root 0600 으로 두고 서비스 계정 소유 사본을 만든다</td><td>인증서를 다시 배포하면 원본 소유자가 root 로 돌아가 서비스가 키를 못 읽는다 (설계서 결정 21, 가이드 반영 여부 결정 필요)</td></tr>
 <tr><td>Flyway 암호 (14장)</td><td><code>FLYWAY_PASSWORD</code> 환경 변수</td><td>/dev/shm 의 0600 설정 파일, 끝나면 shred</td><td>환경 변수로 비밀을 넘기지 않는 규칙</td></tr>
 <tr><td>금고 구성 (5.5~5.9)</td><td><code>bao</code> CLI</td><td>HTTP API (<code>uri</code> 모듈, <code>no_log</code>). 초기화만 CLI</td><td>토큰을 인자·환경 변수로 넘기지 않고 응답을 그대로 검사</td></tr>
 <tr><td>운영자 금고 비밀번호 (5.5)</td><td>한 번 입력</td><td>두 번 입력, 12자 이상</td><td>오타로 계정을 잠그지 않도록</td></tr>
@@ -370,6 +369,8 @@ ansible-playbook playbooks/08-kafka.yml -K   # 플레이북 하나만</code></pr
 <tr><td>Linux 2장 스냅숏 정리</td><td><code>ls | head -n -3 | xargs rm</code> 은 되돌리기 뒤에 지금 쓰는 스냅숏을 지울 수 있다</td><td>지금 링크가 가리키는 스냅숏은 늘 남긴다</td></tr>
 <tr><td>Linux 1.5 마이그레이션 개수</td><td><code>unzip -l itsm-core-*.jar</code> 가 <code>-plain.jar</code> 를 먼저 잡아 0건으로 센다</td><td>plain jar 를 뺀다</td></tr>
 <tr><td>Linux 16.3 <code>/api/</code> 경로</td><td>앱이 보내는 <code>Content-Security-Policy</code>·<code>Referrer-Policy</code> 가 nginx 것과 겹쳐 두 번 나간다</td><td>두 헤더도 <code>proxy_hide_header</code></td></tr>
+<tr><td>Linux 5·6·10·12장 서비스 키 (설계서 결정 21)</td><td>4.3 에서 배포한 원본 키를 서비스 계정으로 chown 해, 인증서를 다시 배포하면 소유자가 root 로 돌아가 서비스가 키를 못 읽는다</td><td>원본은 root 0600 그대로, 서비스마다 전용 사본 (<code>&lt;호스트&gt;-openbao.key</code> 등). 18.4 갱신은 사본을 다시 만들고 OpenBao 는 SIGHUP, PostgreSQL 은 reload</td></tr>
+<tr><td>Linux 18.4 Kafka·pgBackRest 갱신</td><td>Kafka 는 재시작만 하고, pgBackRest 서버는 다시 띄우지 않는다</td><td>Kafka 는 8.2 키 저장소를 다시 만든 뒤 재시작, pgBackRest 는 재시작</td></tr>
 <tr><td>Linux 15.5·18.1 VIP 순서</td><td>알림 서비스는 메일 VIP 가 있어야 UP 인데 VIP 는 16장·기동 10단계에서야 생긴다</td><td>메일·검색·S3 VIP 를 13장 끝(기동 8단계 끝)에 세운다. DMZ·이벤트 VIP 는 그대로 16장·10단계</td></tr>
 <tr><td>Linux 14.3 Flyway 비밀번호</td><td>환경 변수 <code>FLYWAY_PASSWORD</code> 로 넘긴다</td><td>tmpfs 의 0600 설정 파일을 두 번째 <code>-configFiles</code> 로, 끝나면 <code>shred</code></td></tr>
 <tr><td>Linux 부록 B·11.3 RustFS 19000</td><td>부록 B 에는 bkp → s3 19000 이 있고 11.3 방화벽에는 없다</td><td>둘 다 "필요할 때만" (코드는 <code>rustfs_fw_extra_sources</code>)</td></tr>
