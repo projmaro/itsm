@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ITSM 설치 자동화 (Ansible)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23e3120b%27/%3E%3C/svg%3E">
+<meta name="description" content="폐쇄망 ITSM 운영환경을 Ansible로 설치하는 안내서. 설정 YAML(인벤토리·group_vars)을 고치고 upload 폴더에 공개키와 반입 묶음을 올린 뒤 bin/itsm-install 한 줄로 Linux 또는 Kubernetes 방식 전체를 설치한다. 단계표, 사람이 참석하는 금고 의식, 운영 플레이북, 비밀값 처리, 컨테이너 시험 결과를 담은 문서형 페이지.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#4b5761,#a9b7c0);--red:light-dark(#e3120b,#ff5a4c);--sl:light-dark(#2e6f8e,#86bdd6);--pan:light-dark(#e3ecf0,#172832);--rule:light-dark(#cdd7dc,#2b3d48);--code:light-dark(#f4f7f8,#0b1317)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4","Noto Serif KR",Georgia,serif;font-weight:700;line-height:1.12;margin:0;word-break:keep-all;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:10px}
+h3{font-size:21px;margin:30px 0 8px}
+p,li{max-width:76ch;overflow-wrap:break-word}
+a{color:var(--sl)}
+code{font:14px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto;padding:14px 16px;background:var(--code);border:1px solid var(--rule);border-radius:4px}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal;white-space:pre}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px);border-top:1px solid var(--rule)}
+.in{max-width:1240px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;margin-bottom:18px}
+.lead{font-size:19px;color:var(--mut);max-width:70ch;margin:14px 0 0}
+.note{border-left:3px solid var(--sl);background:var(--pan);padding:10px 14px;margin:14px 0;max-width:90ch}
+.warn{border-left:3px solid var(--red);background:var(--pan);padding:10px 14px;margin:14px 0;max-width:90ch}
+.note p,.warn p{margin:4px 0}.warn ul,.note ul{margin:4px 0;padding-left:20px}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px 0;white-space:nowrap}
+.scroll a{flex:none;text-decoration:none;color:var(--ink);border:1px solid var(--rule);padding:8px 12px;font-size:14.5px;min-height:40px;display:flex;align-items:center}
+.scroll a:hover,.scroll a:focus-visible{border-color:var(--red);color:var(--red)}
+@media(min-width:900px){nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}}
+nav.toc{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+/* 첫 화면: 세 단계 */
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:30px;border-top:3px solid var(--ink)}
+.road>div{padding:16px 18px 18px 0;border-right:1px solid var(--rule)}
+.road>div+div{padding-left:18px}
+.road>div:last-child{border-right:0}
+.road b{display:block;font-family:"Source Serif 4","Noto Serif KR",serif;font-size:26px;margin-bottom:6px}
+.road .t{color:var(--red);font-weight:700;font-size:15px}
+.road ul{margin:8px 0 0;padding-left:0;list-style:none;font-size:14.5px}
+.road li{margin:4px 0}
+.road li code{font-size:13px}
+@media(max-width:820px){.road{grid-template-columns:minmax(0,1fr)}.road>div{border-right:0;padding-left:0!important;border-top:1px solid var(--rule)}}
+/* 단계 띠 */
+.strip{margin:22px 0 0}
+.strip h3{font-size:16px;font-family:Inter,"Noto Sans KR",sans-serif;margin:14px 0 6px;color:var(--mut)}
+.stg{display:flex;flex-wrap:wrap;gap:0}
+.stg span{flex:1 1 90px;border:1px solid var(--rule);border-left:0;padding:8px 10px;font-weight:600;font-size:14.5px;background:var(--bg);position:relative}
+.stg span:first-child{border-left:1px solid var(--rule)}
+.stg span.h{background:var(--pan)}
+.stg span.h::after{content:"사람";position:absolute;top:-9px;right:6px;background:var(--red);color:#fff;font-size:11.5px;font-weight:700;padding:0 5px;line-height:17px}
+.stg small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:700;border-bottom:2px solid var(--ink);white-space:nowrap}
+td code{font-size:13px}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0}
+ol.steps>li{counter-increment:s;position:relative;padding:8px 0 10px 44px;border-bottom:1px solid var(--rule);max-width:none}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:8px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;display:grid;place-items:center}
+ol.steps>li p{margin:4px 0}
+.who{display:inline-block;font-size:13.5px;font-weight:600;color:var(--sl);border:1px solid var(--sl);padding:0 7px;border-radius:3px;margin:0 4px 2px 0;white-space:nowrap}
+.code{position:relative;margin:10px 0;max-width:110ch}
+.copy{position:absolute;top:6px;right:6px;font:600 13px Inter,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:6px 10px;min-height:34px;cursor:pointer;border-radius:3px}
+.copy:hover,.copy:focus-visible{border-color:var(--red);color:var(--red)}
+.code pre{padding-right:70px}
+.cap{font-size:14px;color:var(--mut);margin:4px 0 0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.ok{color:var(--sl);font-weight:700}
+.no{color:var(--red);font-weight:700}
+.big{font-family:"Source Serif 4","Noto Serif KR",serif;font-size:30px;font-weight:700;line-height:1}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--ink);margin:18px 0}
+.facts>div{padding:12px 14px 14px 0;border-right:1px solid var(--rule)}.facts>div+div{padding-left:14px}.facts>div:last-child{border-right:0}
+.facts span{display:block;font-size:14.5px;color:var(--mut);margin-top:6px}
+.facts span.big{font-size:30px;color:var(--ink);margin-top:0}
+@media(max-width:820px){.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.facts>div:nth-child(2){border-right:0}.facts>div:nth-child(3){padding-left:0}.facts>div:nth-child(n+3){border-top:1px solid var(--rule)}}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;overflow-wrap:anywhere}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--mut)}.stack td:empty{display:none}}
+@media print{nav.toc,.copy{display:none}.band{padding-block:18px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" style="border-top:0">
+<div class="in">
+<span class="tab">운영환경 설치 자동화 · Ansible (ansible-core 2.14, 컬렉션 없음) · Linux·Kubernetes 두 방식 · 설계서 v0.4.4 기준</span>
+<h1>설정 파일을 고치고, 파일을 올리고, 한 줄로 설치합니다</h1>
+<p class="lead">두 설치 가이드의 명령을 Ansible 역할 32개와 플레이북 71개로 옮겼습니다. 운영자는 인벤토리 YAML을 고치고 <code>upload/</code>에 공개키와 반입 묶음을 올린 뒤 <code>bin/itsm-install linux all</code>을 칩니다. 키 보관자의 봉인 해제, 루트 토큰, CA 키 암호처럼 사람이 그 자리에 있어야 하는 일만 숨김 입력으로 묻습니다.</p>
+<p class="cap" style="margin-top:10px">명령 하나하나의 뜻은 <a href="../install/">설치 가이드 (Linux)</a>와 <a href="../install-k8s/">설치 가이드 (Kubernetes)</a>에 있습니다. 역할과 플레이북에 가이드 절 번호를 그대로 적어 두었습니다. 코드는 저장소의 <code>deploy/ansible/</code>에 있습니다. 빈 서버에서 오픈까지 누가 언제 무엇을 하는지는 <a href="../ansible-runbook/">온프레미스 신규 구축 절차</a>에 단계별로 적었습니다.</p>
+
+<div class="road" aria-label="운영자가 하는 일">
+  <div><span class="t">① 편집</span><b>설정 YAML</b>
+    <ul><li><code>hosts.yml</code> 서버 이름·주소</li><li><code>group_vars/all/site.yml</code> 도메인·대역·VIP·DNS·메일·운영자·키 보관자</li><li><code>vault.yml</code> 운영자 암호 해시 (ansible-vault)</li><li>필요하면 장별 파일 (디스크·힙·보관 기간)</li></ul></div>
+  <div><span class="t">② 올리기</span><b><code style="font-size:22px">upload/</code></b>
+    <ul><li><code>ssh/&lt;운영자&gt;.pub</code> 운영자 SSH 공개키</li><li><code>bao-init/&lt;보관자&gt;.b64</code> 금고 키 보관자 공개키</li><li><code>import/itsm-mirror-&lt;날짜&gt;.tar</code> 서명된 반입 묶음</li><li><code>keys/RPM-GPG-KEY-corp-itsm</code> 사내 서명 공개키</li></ul></div>
+  <div><span class="t">③ 일괄 설치</span><b>bin/itsm-install</b>
+    <ul><li><code>linux bootstrap</code> 첫 계정 → 운영자 계정</li><li><code>linux all</code> 전체 (계획 확인 후 시작)</li><li><code>linux all --from data</code> 멈춘 단계부터 다시</li><li><code>k8s all</code> Kubernetes 방식</li></ul></div>
+</div>
+
+<div class="strip" aria-label="설치 단계">
+  <h3>Linux 방식 (서버 32대)</h3>
+  <div class="stg"><span>check<small>입력 점검</small></span><span class="h">ca<small>4장 CA</small></span><span>os<small>2·3장</small></span><span class="h">vault<small>5장 금고</small></span><span>data<small>6~11·13·14장</small></span><span>app<small>12·15·16장</small></span><span>verify<small>17장</small></span><span>finish<small>AIDE</small></span></div>
+  <h3>Kubernetes 방식 (서버 35대)</h3>
+  <div class="stg"><span>check</span><span class="h">ca</span><span>os<small>+노드 nft</small></span><span class="h">vault</span><span>data<small>K8s 5장</small></span><span>harbor<small>2장</small></span><span>cluster<small>6장 RKE2</small></span><span class="h">platform<small>7·8장</small></span><span>app<small>9~11장</small></span><span>verify<small>12장</small></span><span>finish</span></div>
+  <p class="cap">"사람" 표시 단계에서는 그 자리에서 숨김 입력을 받습니다: CA 키 암호, 키 보관자의 몫, 루트 토큰, 운영자 금고 비밀번호. 나머지 단계는 사람 없이 끝까지 갑니다.</p>
+</div>
+</div>
+</header>
+
+<nav class="toc" aria-label="목차"><div class="in scroll">
+<a href="#prep">0 준비</a><a href="#edit">① 편집</a><a href="#upload">② 올리기</a><a href="#install">③ 설치</a><a href="#stages">단계와 참석자</a><a href="#ops">운영</a><a href="#secrets">비밀값</a><a href="#tests">시험 결과</a><a href="#diff">가이드와 다른 점</a><a href="#tree">폴더</a>
+</div></nav>
+
+<section class="band" id="prep"><div class="in">
+<h2>0. 준비: 빌드 구역에서 묶고, 서명을 확인하고 mgmt1 에 풉니다</h2>
+<p>폐쇄망 안에는 인터넷이 없습니다. 패키지·제품 파일·컨테이너 이미지·이 Ansible 프로젝트까지 모두 빌드 구역(build1)에서 모아 사내 키로 서명한 묶음으로 들어갑니다.</p>
+<ol class="steps">
+<li><p><span class="who">build1 · root</span> 이 프로젝트를 두고 <code>inventories/build/</code>를 고칩니다. K8s 방식이면 <code>inventories/build-k8s/</code>도 고칩니다.</p>
+<p><code>bin/itsm-install build linux</code> (K8s 방식이면 <code>build k8s</code>)를 칩니다. 제품마다 배포처 서명·체크섬을 고정된 지문으로 확인하고, OS 미러 메타데이터와 파일 영역을 사내 키로 다시 서명합니다. 사내 키 암호는 실행할 때 묻습니다.</p></li>
+<li><p><span class="who">반출</span> <code>/srv/export/</code>의 결과물을 승인된 반출 절차로 매체에 옮깁니다:</p>
+<ul><li><code>itsm-mirror-&lt;날짜&gt;.tar</code>, <code>.sha256</code>, <code>.sha256.asc</code></li><li><code>RPM-GPG-KEY-corp-itsm</code></li><li><code>ansible/</code> (이 프로젝트 묶음 + <code>SHA256SUMS</code>·<code>.asc</code>)</li></ul></li>
+<li><p><span class="who">mgmt1 · 첫 계정</span> 공개키 지문을 별도 경로로 받은 값과 대조한 뒤 묶음을 확인하고 풉니다.</p></li>
+</ol>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>cd /root/import
+gpg --show-keys --with-fingerprint RPM-GPG-KEY-corp-itsm          # 지문을 1.2 에서 따로 받은 값과 대조. 다르면 멈춘다
+gpg --dearmor &lt; RPM-GPG-KEY-corp-itsm &gt; itsm-release.gpg
+gpgv --keyring ./itsm-release.gpg ansible/SHA256SUMS.asc ansible/SHA256SUMS
+( cd ansible &amp;&amp; sha256sum -c SHA256SUMS )
+sudo dnf -y --disablerepo='*' --repofrompath=media,file:///mnt/iso/AppStream --setopt=media.gpgcheck=1 \
+     --setopt=media.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9 install ansible-core
+sudo tar -C /srv -xzf ansible/itsm-ansible-&lt;판&gt;.tar.gz              # → /srv/itsm-ansible/
+sudo install -d -m 0755 /srv/itsm-ansible/upload/keys &amp;&amp; sudo cp RPM-GPG-KEY-corp-itsm /srv/itsm-ansible/upload/keys/</code></pre></div>
+<p class="cap">ansible-core 는 설치 매체(Rocky 9 AppStream)의 2.14 를 씁니다. 컬렉션은 설치하지 않습니다. 역할은 <code>ansible.builtin</code>과 프로젝트 안의 모듈·플러그인만 씁니다.</p>
+</div></section>
+
+<section class="band" id="edit"><div class="in">
+<h2>① 편집: 서버 목록과 사이트 값 한 파일, 나머지는 필요할 때만</h2>
+<p>방식에 맞는 인벤토리 하나만 고칩니다. Linux 방식은 <code>inventories/prod-linux/</code>, Kubernetes 방식은 <code>inventories/prod-k8s/</code> 입니다. 주소·이름이 가이드 여러 곳에 흩어져 있던 값을 <code>site.yml</code> 한 곳에 모았고, 역할은 여기서 계산합니다. 방화벽 출발지 묶음(ipset), 인증서 SAN, <code>pg_hba</code> 줄, nginx 상류 서버가 그렇습니다. <code>CHANGE_ME</code>가 남아 있으면 <code>check</code> 단계가 멈춥니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>파일</th><th>언제</th><th>무엇</th></tr></thead>
+<tbody>
+<tr><td><code>hosts.yml</code></td><td><b>꼭</b></td><td>서버 이름·주소(<code>ansible_host</code>)와 서버별 값: <code>vrrp_priority</code>, <code>pg_role</code>, <code>kafka_node_id</code>, <code>valkey_initial_primary</code>, (K8s) <code>rke2_init</code></td></tr>
+<tr><td><code>group_vars/all/site.yml</code></td><td><b>꼭</b></td><td>사내 도메인·조직, 영역 대역·게이트웨이, VIP, 사용자 대역, DNS·NTP·SIEM, 사내 메일 서버, 운영자 목록, 금고 키 보관자·수령자·정족수, 사내 서명 키 지문, 릴리스 판</td></tr>
+<tr><td><code>group_vars/all/k8s.yml</code></td><td><b>꼭</b> (K8s)</td><td>API VIP, 클러스터 대역, RKE2 판, 앱 네임스페이스</td></tr>
+<tr><td><code>group_vars/all/vault.yml</code></td><td><b>꼭</b></td><td>운영자 sudo 암호 해시만. <code>ansible-vault create</code>로 암호화해 만듭니다. 서비스 비밀값은 넣지 않습니다.</td></tr>
+<tr><td><code>group_vars/all/accounts.yml</code></td><td>권장</td><td>서비스 계정 이름. 비밀은 아니지만 추측하기 어렵게 새로 정합니다 (제품 기본 이름 금지).</td></tr>
+<tr><td><code>group_vars/all/&lt;역할&gt;.yml</code></td><td>필요할 때</td><td>데이터 디스크 장치(<code>rustfs.yml</code>, <code>harbor.yml</code>), 힙(<code>kafka.yml</code>, <code>opensearch.yml</code>), 백업 보관 기간 등. 첫 줄의 [편집]·[필요할 때만 편집] 표시를 봅니다.</td></tr>
+<tr><td><code>ports.yml</code>, <code>versions.yml</code></td><td>보통 그대로</td><td>프로젝트 포트(제품 기본 포트를 쓰지 않음)와 시험한 제품 판</td></tr>
+</tbody></table></div>
+
+<div class="grid2">
+<div>
+<h3>site.yml 의 일부</h3>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>itsm_deploy_mode: linux            # linux | k8s
+itsm_domain: corp.example
+itsm_networks:
+  mgmt: 10.20.90.0/24
+  dmz: 10.20.10.0/24
+  app: 10.20.20.0/24
+  data: 10.20.50.0/24
+itsm_vips:
+  dmz: 10.20.10.10                 # itsm·sso·sso-admin
+  event: 10.20.30.10               # events
+itsm_dns_servers: [CHANGE_ME_DNS1, CHANGE_ME_DNS2]
+itsm_corp_mail:
+  host: mail.corp.example
+  ip: CHANGE_ME_MAIL_IP
+  recipient_domains: [corp.example]
+itsm_ops_users:
+  - id: opkim_x2q7
+  - id: oplee_m4t9
+itsm_bao_key_holders: [holder1, holder2, holder3, holder4, holder5]
+itsm_bao_key_threshold: 3
+itsm_release_key_fpr: CHANGE_ME_FPR
+itsm_release: 1.0.0</code></pre></div>
+</div>
+<div>
+<h3>운영자 암호 해시 (vault.yml)</h3>
+<p>운영자가 자기 해시를 만들어 넘깁니다. 암호는 화면·명령줄에 남지 않습니다.</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>openssl passwd -6 -stdin &lt;&lt;&lt; "$(read -rs -p '암호: ' p; echo "$p")"</code></pre></div>
+<p>받은 해시로 암호화한 파일을 만듭니다 (<code>vault.yml.example</code>과 같은 모양).</p>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>ansible-vault create inventories/prod-linux/group_vars/all/vault.yml
+# itsm_ops_password_hash:
+#   opkim_x2q7: "$6$..."
+#   oplee_m4t9: "$6$..."</code></pre></div>
+<div class="note"><p>회원가입 메일 주소는 <code>.com</code>·<code>.co.kr</code>로 끝나야 합니다 (앱 규칙). 메일 릴레이의 <code>recipient_domains</code>에는 직원 메일 도메인을 넣습니다.</p></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="upload"><div class="in">
+<h2>② 올리기: 공개키와 서명된 묶음만, 비밀값은 올리지 않습니다</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>경로</th><th>무엇</th><th>누가</th><th>쓰는 곳</th></tr></thead>
+<tbody>
+<tr><td><code>upload/ssh/&lt;운영자ID&gt;.pub</code></td><td>운영자 SSH 공개키 (운영자마다). 그대로 <code>authorized_keys</code>가 됩니다.</td><td>운영자 본인</td><td>bootstrap, os</td></tr>
+<tr><td><code>upload/bao-init/&lt;보관자&gt;.b64</code></td><td>금고 키 보관자 5명과 루트 토큰 수령자의 GPG 공개키 (base64). 몫과 루트 토큰은 이 키로 암호화돼 나옵니다.</td><td>보관자·수령자 본인</td><td>vault (05b), 비상 루트 토큰</td></tr>
+<tr><td><code>upload/import/itsm-mirror-&lt;날짜&gt;.tar</code> + <code>.sha256</code> + <code>.sha256.asc</code></td><td>반입 묶음. repo1 <code>/srv/import/</code>에 바로 두어도 됩니다.</td><td>build1</td><td>os (02-repo)</td></tr>
+<tr><td><code>upload/keys/RPM-GPG-KEY-corp-itsm</code></td><td>사내 서명 공개키. 지문을 <code>site.yml</code>의 값과 대조합니다.</td><td>build1</td><td>check, os</td></tr>
+</tbody></table></div>
+<p class="cap">서비스 비밀값(DB·Kafka·Valkey·S3·Keycloak·SMTP·수집기 서명 키 등)은 금고가 설치 중에 만들고 보관합니다. 사람이 만들어 올리는 비밀은 없습니다.</p>
+</div></section>
+
+<section class="band" id="install"><div class="in">
+<h2>③ 일괄 설치: 계획을 보여 주고, 멈추면 다시 칠 명령을 알려 줍니다</h2>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>cd /srv/itsm-ansible
+bin/itsm-install linux --list                     # 단계·플레이북 목록 (k8s 면 bin/itsm-install k8s --list)
+ansible-playbook playbooks/00-preflight.yml       # 입력만 먼저 점검 (몇 초)
+
+bin/itsm-install linux bootstrap -- -l mgmt1      # mgmt1: 킥스타트 첫 계정 셸에서 (첫 계정 sudo 암호를 묻는다)
+#   → 운영자 계정으로 mgmt1 에 다시 로그인 (운영자 키가 ssh-agent 에 있어야 한다)
+bin/itsm-install linux bootstrap -- -l '!mgmt1'   # 나머지 서버의 운영자 계정·SSH·sudo, 첫 계정 잠금
+
+bin/itsm-install linux all                        # 전체 설치</code></pre></div>
+<div class="grid2">
+<div>
+<h3>처음에 한 번만 묻는 것</h3>
+<ul>
+<li><b>운영자 sudo 암호.</b> 모든 서버에서 같은 암호이고, 시작 전에 mgmt1 에서 맞는지 확인합니다.</li>
+<li><b>ansible-vault 암호.</b> <code>vault.yml</code>이 암호화돼 있으면 묻습니다.</li>
+</ul>
+<p>두 값은 이 실행 동안만 tmpfs 의 0600 파일에 있고, 끝나면(실패해도) <code>shred</code>로 지웁니다. 명령줄·환경 변수·로그에는 남지 않습니다.</p>
+<p>금고 토큰은 플레이북마다 수명을 늘립니다. 최대 수명(8시간)이 다 되면 금고 비밀번호를 다시 묻습니다. 설치가 끝나면 <code>bin/itsm-vault-logout</code>으로 폐기합니다.</p>
+</div>
+<div>
+<h3>멈췄을 때, 일부만 칠 때</h3>
+<div class="code"><button class="copy" type="button">복사</button><pre><code>✗ [data] 에서 멈췄습니다. 원인을 고친 뒤:  bin/itsm-install linux all --from data
+
+bin/itsm-install linux data app              # 단계만
+bin/itsm-install linux data -- -l db1,db2    # 서버만 (-- 뒤는 ansible-playbook 인자)
+bin/itsm-install linux all -n                # 칠 명령만 보기
+ansible-playbook playbooks/08-kafka.yml -K   # 플레이북 하나만</code></pre></div>
+<p>모든 플레이북은 다시 쳐도 안전합니다. 있는 것은 그대로 두고 바뀐 것만 고치며, 설정이 바뀐 서버만 한 대씩 재시작합니다. 시험에서 두 번째 실행은 changed=0 이었습니다 (예외는 아래 표).</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="stages"><div class="in">
+<h2>단계와 참석자: 사람이 있어야 하는 곳은 세 군데뿐입니다</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>단계</th><th>Linux</th><th>Kubernetes</th><th>그 자리에서 할 일</th></tr></thead>
+<tbody>
+<tr><td><code>check</code></td><td>00-preflight</td><td>같음</td><td>—</td></tr>
+<tr><td><code>ca</code></td><td>04-ca</td><td>같음</td><td><span class="who">운영자</span> 루트 CA 키 암호. 처음이면 두 번 묻고, 새로 발급할 것이 없으면 Enter</td></tr>
+<tr><td><code>os</code></td><td>02-repo, 03-base</td><td>+ k8s-02-repo, k8s-03-nodes</td><td>—</td></tr>
+<tr><td><code>vault</code></td><td>05-openbao → 05b 초기화 → 05c 봉인 해제 → 05d 초기 구성 → 금고 로그인 → 05e 비밀값 → 05f 스냅숏</td><td>05 ~ 05d, 로그인 (05e·05f 는 data)</td><td><span class="who">키 보관자 3명</span> 노드마다 몫 입력 <span class="who">루트 토큰 수령자</span> 토큰 입력 <span class="who">운영자마다</span> 금고 비밀번호. 05d 는 처음 한 번만 하고 이후 <code>all</code>에서는 건너뜁니다.</td></tr>
+<tr><td><code>data</code></td><td>06 PostgreSQL, 07 백업, 08 Kafka, 09 OpenSearch, 10 Valkey, 11 RustFS, 13 메일 릴레이, 메일·검색·S3 VIP, 14 마이그레이션</td><td>k8s-05-data (같은 역할, 앱 출발지 = 작업 노드, 같은 VIP)</td><td>—</td></tr>
+<tr><td><code>harbor</code></td><td>—</td><td>k8s-02-harbor, k8s-02-import</td><td>—</td></tr>
+<tr><td><code>cluster</code></td><td>—</td><td>k8s-06-rke2</td><td>—</td></tr>
+<tr><td><code>platform</code></td><td>—</td><td>k8s-07-kyverno → 비상 루트 토큰 → k8s-08-eso</td><td><span class="who">키 보관자 3명</span> <span class="who">수령자</span> 8.3 금고 설정용 일회 루트 토큰 (끝에 폐기)</td></tr>
+<tr><td><code>app</code></td><td>12 Keycloak, 15 앱, 16 입구·VIP</td><td>k8s-11 입구 → k8s-09 Keycloak → k8s-10 앱 (Keycloak 설정이 DMZ VIP 로 붙으므로 입구 먼저)</td><td>—</td></tr>
+<tr><td><code>verify</code></td><td>17-verify</td><td>k8s-12-verify</td><td>브라우저 확인 목록을 보여 줍니다 (로그인·OTP 화면)</td></tr>
+<tr><td><code>finish</code></td><td>03-base: setuid 감사 목록 다시 만들기 → AIDE 기준 DB</td><td>같음</td><td>—</td></tr>
+</tbody></table></div>
+<div class="warn"><p>Kafka 계정이 생기기 전에 앱이 뜨면 앱의 소비자가 멈춘 채 상태는 UP 으로 보입니다. <code>all</code>의 순서(data → app)를 지키고, 따로 칠 때도 08-kafka 를 15-apps 보다 먼저 칩니다.</p></div>
+</div></section>
+
+<section class="band" id="ops"><div class="in">
+<h2>운영: 장애 전환·패치·인증서·비밀값 교체도 같은 방식으로</h2>
+<p>설치 뒤의 반복 작업도 플레이북입니다. 자세한 순서와 주의는 <code>deploy/ansible/README-ops.md</code>에 있습니다. 점검 창에서 칠 것은 표에 적었습니다.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>무엇</th><th>플레이북</th><th>가이드</th></tr></thead>
+<tbody>
+<tr><td>전체 기동·중지 (순서대로, 확인 뒤 다음)</td><td><code>ops-start-all</code>, <code>ops-stop-all</code></td><td>Linux 18.1</td></tr>
+<tr><td>일일 점검 (읽기 전용, 결과 표)</td><td><code>ops-daily-check</code></td><td>18.2</td></tr>
+<tr><td>월간 OS 패치 (한 대씩, 보조·대기 먼저, 재부팅은 선택) · 점검 창</td><td><code>ops-os-patch</code></td><td>18.3</td></tr>
+<tr><td>인증서 갱신 (그 서버·그 서비스만 다시 읽힘)</td><td><code>ops-cert-renew</code></td><td>18.4</td></tr>
+<tr><td>비밀값 교체 (경로 하나, 받는 쪽 → 쓰는 쪽 순서) · 점검 창</td><td><code>ops-secret-rotate -e path=…</code></td><td>18.6</td></tr>
+<tr><td>새 릴리스 배포·되돌리기</td><td><code>ops-release-deploy -e itsm_release=…</code></td><td>18.9</td></tr>
+<tr><td>장애 전환: DB · 앱 · Valkey</td><td><code>ops-pg-failover</code>, <code>ops-app-failover</code>, <code>ops-valkey-switchover</code></td><td>6.8, 15.6, 10.5</td></tr>
+<tr><td>VIP 전환 시험 · 점검 창</td><td><code>16-vip-failover</code></td><td>16.5</td></tr>
+<tr><td>복구 시험 (시점 복구, 따로 띄워 보고 지움)</td><td><code>ops-pg-restore-test</code></td><td>7.2</td></tr>
+<tr><td>Kafka 롤링 재시작</td><td><code>ops-kafka-rolling-restart</code></td><td>18.5</td></tr>
+<tr><td>금고: 상태 · 한 대씩 재기동 · 스냅숏 복원 · 비상 루트 토큰</td><td><code>ops-bao-status</code>, <code>ops-bao-restart</code>, <code>ops-bao-restore</code>, <code>ops-bao-generate-root</code></td><td>5.7~5.9</td></tr>
+<tr><td>K8s 앱: 릴리스·되돌리기 · 멈추기·켜기 · 비밀 새로고침</td><td><code>ops-k8s-release</code>, <code>ops-k8s-scale</code>, <code>ops-k8s-secret-refresh</code></td><td>K8s 13.1·13.3·13.10</td></tr>
+<tr><td>K8s 플랫폼: Kyverno · Keycloak realm · etcd 스냅숏 · 노드 패치 · 배포 토큰</td><td><code>ops-k8s-kyverno</code>, <code>ops-k8s-keycloak</code>, <code>ops-k8s-etcd-snapshot</code>, <code>ops-k8s-node-patch</code>, <code>ops-k8s-deployer-token</code></td><td>13.4~13.15</td></tr>
+<tr><td>Harbor: 백업·복원 · 다시 스캔 · 허용 목록 · 로봇 계정 · 판 올리기 · cosign 키</td><td><code>ops-harbor-*</code>, <code>ops-cosign-rotate</code></td><td>13.18~13.23</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="secrets"><div class="in">
+<h2>비밀값: 금고에서 mgmt1 로만 읽고, 서버에는 0600 파일로만 둡니다</h2>
+<div class="grid2">
+<ul>
+<li><b>만들기:</b> 서비스 비밀값은 금고 모듈(<code>itsm_vault_kv</code>)이 없을 때만 만듭니다(cas=0). 교체는 현재 판을 지정해 새 판을 씁니다. 모듈은 값을 돌려주지 않습니다.</li>
+<li><b>읽기:</b> mgmt1 의 lookup(<code>itsm_vault</code>)이 운영자 토큰으로 읽습니다. 토큰은 tmpfs 0600 파일에만 있고, 파일 권한이 넓으면 lookup 이 거부합니다.</li>
+<li><b>로그:</b> 비밀을 다루는 작업은 모두 <code>no_log</code>, 비밀을 쓰는 템플릿·복사는 <code>diff: false</code>입니다. 템플릿 안에서 금고를 직접 부르지 않습니다.</li>
+<li><b>전달:</b> 명령줄 인자와 Ansible <code>environment:</code>(원격 <code>sh -c</code> 명령줄에 붙어 프로세스 목록에 보임)는 쓰지 않습니다. 표준 입력이나 0600 파일로만 넘깁니다.</li>
+</ul>
+<ul>
+<li><b>사람만 아는 값:</b> CA 키 암호, 키 몫, 루트 토큰, 운영자 금고 비밀번호는 숨김 입력으로만 받습니다. 루트 토큰은 쓴 플레이북이 끝에 폐기합니다.</li>
+<li><b>SSH:</b> 처음 보는 서버의 호스트 키는 미리 받은 지문과 같거나 운영자가 확인했을 때만 받아들입니다. 그다음은 <code>StrictHostKeyChecking=yes</code>이고, sudo 는 운영자 암호로 재인증합니다.</li>
+<li><b>대상 서버:</b> pipelining 으로 모듈을 표준 입력에 실어, 대상 서버 디스크에 모듈·인자 파일을 남기지 않습니다.</li>
+<li><b>검사:</b> 이 규칙은 정적 검사(<code>tests/bin/vt-lint.py</code>)로 확인합니다: <code>no_log</code> 누락, 인자·환경 변수의 비밀, 템플릿 안 lookup, <code>diff: false</code> 누락.</li>
+<li><b>예외 하나:</b> cosign 서명은 mgmt1 의 반입 스크립트 안에서 <code>COSIGN_PASSWORD</code>를 export 한 뒤 서명이 끝나면 바로 unset 합니다. 다중 플랫폼 재귀 서명은 표준 입력으로 되지 않기 때문입니다.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="tests"><div class="in">
+<h2>시험 결과</h2>
+<p>개발 PC 의 Docker 안에 서버마다 systemd 컨테이너를 하나씩 띄우고, 인터넷이 없는 내부망에서 운영과 같은 순서로 돌렸습니다. 내부 저장소는 사내 키 대신 시험 키로 서명한 미러를 썼습니다. 시험 데이터는 모두 합성 값입니다.</p>
+<div class="facts">
+<div><span class="big">32대</span><span>빈 서버에서 <code>bin/itsm-install linux all</code> 로 전체 설치. 운영자 계정, 실제 sudo 암호, 실제 OpenBao 3대</span></div>
+<div><span class="big">26분</span><span>세 번째 전체 실행. 플레이북 23개, PLAY RECAP 218줄 모두 changed=0·failed=0</span></div>
+<div><span class="big">8건</span><span>첫 두 번의 실행에서 멈추거나 다시 칠 때마다 바뀐 곳 (시험 환경 문제 1건 포함). 모두 원인에서 고쳤습니다</span></div>
+<div><span class="big">0건</span><span>비밀값 규칙 정적 검사(<code>vt-lint</code>) 위반, 문법 검사 실패</span></div>
+</div>
+<h3>범위별</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>범위</th><th>확인한 것 (거부돼야 할 것 포함)</th><th>못 한 것</th></tr></thead>
+<tbody>
+<tr><td>Linux 전체 (통합)</td><td>빈 서버 32대 → bootstrap → <code>all</code>. 1회째 멈춘 6번과 2회째 바뀐 2곳을 고친 뒤 3회째 전부 changed=0. 17장 확인 17.1~17.3 통과</td><td>17.4 (한 대씩 멈춰 보기)</td></tr>
+<tr><td>0~3장 기반</td><td>첫 접속 호스트 키 확인, 운영자로 다시 들어가 키 로그인·암호 없는 sudo 거부·암호 sudo (<code>use_pty</code> + pipelining). 위조한 반입 묶음 4종 거부, 되돌리기. 빌드 구역 제품 7종 서명·체크섬, 바꿔치기한 파일 거부</td><td>nmcli·chrony·sysctl 적용, SELinux 강제, 실제 로그인 잠금, 24 GiB 전체 미러</td></tr>
+<tr><td>4~7·14장 CA·금고·DB</td><td>OpenBao 3대 초기화·봉인 해제·구성 (숨김 입력이 로그·감사 기록에 없음), 틀린 몫·폐기된 루트 토큰 거부, 스냅숏 복원, 비상 루트 토큰. PostgreSQL TLS 복제, 허용 안 된 서버·원격 슈퍼유저·평문·IP 접속 거부, 주·대기 전환. 암호화 백업과 시점 복구 시험. 마이그레이션 V1~V16</td><td>옛 주 서버가 없을 때 전환, 다른 클러스터로 금고 복원</td></tr>
+<tr><td>8~11장 데이터</td><td>Kafka: 인증서 없는 접속·틀린 암호·권한 밖 토픽·평문 거부, 한 대씩 재시작. OpenSearch 9.8 13항목, 백업 서버로 스냅숏. Valkey 복제·Sentinel·계획 전환. RustFS 4대 분산, 잠금 걸린 감사 파일은 루트도 못 지움</td><td>실제 NFS 마운트, 실제 디스크 포맷</td></tr>
+<tr><td>12·13·15·16장 앱·입구</td><td>Keycloak 클러스터와 로그인 수준(LoA), 손으로 바꾸면 되돌림. 메일 릴레이 13.4. 앱 15.5 (명령줄에 비밀 없음). 입구 25항목, VIP 전환. 사용자 PC 에서 가입 → 메일 → OTP → API, 서명 이벤트 → DB, 재전송·위조 거부</td><td>실제 브라우저의 포털 화면</td></tr>
+<tr><td>17·18장 운영</td><td>일일 점검 89행 이상 0, 인증서 12개 다시 발급 (그 서비스만 다시 읽힘), 비밀값 4개 경로 교체와 거부할 경로 거부, 릴리스 1.0.1 배포 → 1.0.0 되돌리기, OS 패치 9대, 금고까지 전체 중지 → 기동</td><td>재부팅하는 패치, 만료일 기준 갱신·루트 CA 교체</td></tr>
+<tr><td>K8s 1·2장 빌드·Harbor</td><td>앱 이미지 6개 (비root·셸 없음), Harbor 점검 24개 (익명·서명 없음·HIGH 취약점·권한 밖 로봇·불변 태그 덮어쓰기 거부), 백업 → 복원, 다시 스캔</td><td>Harbor 판 올리기, 서명 키 교체</td></tr>
+<tr><td>K8s 3·6장 노드·RKE2</td><td>노드 nftables 허용·차단, CIS·비밀 암호화·WireGuard·API VIP, 배포 계정 허용 2·거부 7, etcd 스냅숏, 배포 토큰 발급·회수, 노드 패치(drain)</td><td>서버 3대 etcd·서버 사이 VIP 전환 (메모리)</td></tr>
+<tr><td>K8s 5·7~13장 정책·앱</td><td>Kyverno 태그·서명 없음·특권 파드 거부, 네임스페이스끼리 비밀 경로 못 읽음, NetworkPolicy 32조합, OTP 로그인 → 인시던트·메일 → 서명 이벤트, 운영 플레이북 5개 (가짜 다이제스트 거부 시 돌던 파드 유지)</td><td>가입 12.3, 장애 전환 12.7, 실제 릴리스 교체</td></tr>
+</tbody></table></div>
+<div class="warn">
+<p><b>Kubernetes 방식은 한 번에 처음부터 끝까지 돌리지 않았습니다.</b> 서버 35대를 한꺼번에 띄울 메모리가 없어, 같은 시험 클러스터 위에서 장별로 돌렸습니다. <code>bin/itsm-install k8s all</code> 은 칠 명령 목록(<code>-n</code>)과 문법 검사만 확인했습니다.</p>
+<p><b>컨테이너라서 확인하지 못한 것:</b> SELinux, 커널 값 적용, auditd, 실제 디스크·NFS, 재부팅. 운영 VM 에서 처음 설치할 때 이 부분을 지켜봐야 합니다.</p>
+</div>
+<h3>통합 시험에서 고친 것 (주요)</h3>
+<ol class="steps">
+<li><p>05d 초기 구성이 셋째 노드가 아직 raft 투표 노드가 되기 전에 시작됐습니다 → 모든 노드가 투표 노드가 될 때까지 기다립니다.</p></li>
+<li><p>Valkey 점검이 Sentinel 끼리 서로 찾기 전에 돌았습니다 → <code>SENTINEL ckquorum</code> 이 될 때까지 기다립니다.</p></li>
+<li><p>알림 서비스는 메일 VIP 가 있어야 준비 상태가 되는데, 메일 VIP 는 16장에서야 생깁니다 → <code>data</code> 단계 끝에 메일·검색·S3 VIP 를 먼저 세웁니다.</p></li>
+<li><p>DMZ nginx 는 VIP 에서만 듣고 모르는 이름(SNI)을 거부합니다 → 17장 인증서 확인을 VIP 를 가진 서버에서 포털 이름으로 합니다.</p></li>
+<li><p><code>/etc/itsm</code> 그룹이 기준선과 앱 역할 사이에서 매번 바뀌었습니다 → 기준선은 권한만 둡니다.</p></li>
+<li><p>5~16장이 setuid 파일을 더해 다음 기준선 실행이 감사 규칙을 다시 썼습니다 → <code>finish</code> 단계에서 감사 목록을 다시 만든 뒤 AIDE 기준을 잡습니다.</p></li>
+<li><p>운영자 금고 토큰(1시간)이 긴 되돌리기 중간에 끝났습니다 → 운영 플레이북과 17장 확인은 시작할 때 토큰을 늘리고, 30분 안 남았으면 다시 로그인하라고 멈춥니다.</p></li>
+<li><p>전체 기동 때 첫 노드의 봉인 해제가 리더를 기다리다 실패했습니다 (과반이 풀려야 리더가 생김) → 리더 확인을 마지막 노드 뒤로 옮겼습니다. 패치 순서는 Valkey primary 를 묶음 마지막으로 둡니다.</p></li>
+</ol>
+</div></section>
+
+<section class="band" id="diff"><div class="in">
+<h2>가이드와 다른 점</h2>
+<p>명령은 가이드를 그대로 옮겼습니다. 아래는 일부러 다르게 한 곳과, 자동화하며 찾은 가이드의 오류입니다. 찾은 오류는 2026-12-26 두 가이드 본문에도 고쳐 넣었습니다.</p>
+<h3>일부러 다르게 한 것</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>곳</th><th>가이드</th><th>자동화</th><th>왜</th></tr></thead>
+<tbody>
+<tr><td>서비스가 읽는 개인 키 (5·6·7·10장)</td><td>4.3 에서 배포한 키를 서비스 계정으로 chown</td><td>원본은 root 0600 으로 두고 서비스 계정 소유 사본을 만든다</td><td>인증서를 다시 배포하면 원본 소유자가 root 로 돌아가 서비스가 키를 못 읽는다 (설계서 결정 21, 가이드 반영 여부 결정 필요)</td></tr>
+<tr><td>Flyway 암호 (14장)</td><td><code>FLYWAY_PASSWORD</code> 환경 변수</td><td>/dev/shm 의 0600 설정 파일, 끝나면 shred</td><td>환경 변수로 비밀을 넘기지 않는 규칙</td></tr>
+<tr><td>금고 구성 (5.5~5.9)</td><td><code>bao</code> CLI</td><td>HTTP API (<code>uri</code> 모듈, <code>no_log</code>). 초기화만 CLI</td><td>토큰을 인자·환경 변수로 넘기지 않고 응답을 그대로 검사</td></tr>
+<tr><td>운영자 금고 비밀번호 (5.5)</td><td>한 번 입력</td><td>두 번 입력, 12자 이상</td><td>오타로 계정을 잠그지 않도록</td></tr>
+<tr><td>DB 역할 비밀번호 (6.5)</td><td>처음 만들 때만</td><td>금고 값이 바뀌었으면 다시 맞춘다</td><td>비밀값 교체(18.6)와 같은 경로</td></tr>
+<tr><td>OpenSearch 보안 설정 (9.5~9.7)</td><td>서버에서 해시·REST 호출</td><td>같은 형식(<code>$2y$12$</code>)의 해시는 그대로 두고, REST 는 mgmt1 에서</td><td>다시 실행해도 바뀌지 않게, 서버에 자격 파일을 남기지 않게</td></tr>
+<tr><td>사내 서명 keyring (3.1)</td><td>받아서 쓴 뒤 지문 확인</td><td>지문이 설정 값과 같을 때만 바꾼다</td><td>틀린 키가 한순간도 쓰이지 않게</td></tr>
+<tr><td>첫 접속 호스트 키 (3.6)</td><td>—</td><td>미리 받은 지문과 같거나 운영자가 <code>yes</code> 를 쳐야만 받아들인다</td><td>처음 접속 때 가로채기 방지</td></tr>
+</tbody></table></div>
+<h3>찾은 가이드 오류 (자동화와 가이드 본문 모두 고침)</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>가이드</th><th>문제</th><th>고친 내용</th></tr></thead>
+<tbody>
+<tr><td>Linux 2장 스냅숏 정리</td><td><code>ls | head -n -3 | xargs rm</code> 은 되돌리기 뒤에 지금 쓰는 스냅숏을 지울 수 있다</td><td>지금 링크가 가리키는 스냅숏은 늘 남긴다</td></tr>
+<tr><td>Linux 1.5 마이그레이션 개수</td><td><code>unzip -l itsm-core-*.jar</code> 가 <code>-plain.jar</code> 를 먼저 잡아 0건으로 센다</td><td>plain jar 를 뺀다</td></tr>
+<tr><td>Linux 16.3 <code>/api/</code> 경로</td><td>앱이 보내는 <code>Content-Security-Policy</code>·<code>Referrer-Policy</code> 가 nginx 것과 겹쳐 두 번 나간다</td><td>두 헤더도 <code>proxy_hide_header</code></td></tr>
+<tr><td>Linux 15.5·18.1 VIP 순서</td><td>알림 서비스는 메일 VIP 가 있어야 UP 인데 VIP 는 16장·기동 10단계에서야 생긴다</td><td>메일·검색·S3 VIP 를 13장 끝(기동 8단계 끝)에 세운다. DMZ·이벤트 VIP 는 그대로 16장·10단계</td></tr>
+<tr><td>Linux 14.3 Flyway 비밀번호</td><td>환경 변수 <code>FLYWAY_PASSWORD</code> 로 넘긴다</td><td>tmpfs 의 0600 설정 파일을 두 번째 <code>-configFiles</code> 로, 끝나면 <code>shred</code></td></tr>
+<tr><td>Linux 부록 B·11.3 RustFS 19000</td><td>부록 B 에는 bkp → s3 19000 이 있고 11.3 방화벽에는 없다</td><td>둘 다 "필요할 때만" (코드는 <code>rustfs_fw_extra_sources</code>)</td></tr>
+<tr><td>Linux 5.5·10.4 대기</td><td>셋째 노드가 raft 투표 노드가 되기 전, Sentinel 이 서로 찾기 전에 다음 명령이 돈다</td><td>투표 노드 3개, <code>ckquorum</code> OK 까지 기다린다</td></tr>
+<tr><td>Linux 16.1·5.1 패키지</td><td>패키지 <code>curl</code> 은 기본 <code>curl-minimal</code> 과 충돌, 최소 설치에 <code>logrotate</code> 가 없을 수 있다</td><td><code>curl</code> 을 빼고, <code>logrotate</code> 를 더한다</td></tr>
+<tr><td>Linux 부록 B px 줄</td><td>80 이 itsm-app·itsm-mgmt 에도 열린 것처럼 적혀 있다</td><td>80 은 사용자 대역만, 나머지는 443 만</td></tr>
+<tr><td>K8s 6.1·10.8 설명</td><td>Rancher 키가 makecache 때 들어온다고, event-gateway 가 기동 때 Kafka 에 붙는다고 적혀 있다</td><td>키는 설치 때, Kafka 연결은 첫 이벤트(12.5) 때 확인</td></tr>
+<tr><td>K8s 13.18 Harbor 복원</td><td>읽기 전용 상태에서 뜬 백업이라 복원하면 읽기 전용이 남는다</td><td>복원 뒤 읽기 전용을 끄고 확인</td></tr>
+<tr><td>K8s 2.9 반입 스크립트</td><td>최상위 서명만 확인해 플랫폼별 이미지의 서명 오류가 가려진다</td><td>플랫폼 이미지마다 확인하고 실패하면 멈춘다</td></tr>
+<tr><td>K8s 13.15 배포 토큰 회수</td><td>계정을 지운 뒤에도 옛 토큰이 10초쯤 더 통한다</td><td>15초 기다린 뒤 거부를 확인</td></tr>
+<tr><td>K8s 13.6 Kyverno 웹훅 수</td><td><code>wc -w</code> 가 Kyverno 자체 웹훅까지 4개로 센다</td><td>정책 웹훅 3개만 센다</td></tr>
+<tr><td>K8s 11.5·12.4 확인 위치</td><td>http→301 은 사용자 대역에서만 보이고, mgmt1 의 psql 은 pg_hba 로 막힌다</td><td>사용자 PC 와 DB 서버에서 확인</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="tree"><div class="in">
+<h2>폴더</h2>
+<div class="tw"><table class="stack">
+<thead><tr><th>폴더</th><th>무엇</th></tr></thead>
+<tbody>
+<tr><td><code>bin/</code></td><td><code>itsm-install</code> (일괄 설치), <code>itsm-vault-login</code>·<code>itsm-vault-logout</code> (금고 세션)</td></tr>
+<tr><td><code>inventories/</code></td><td><code>prod-linux</code>, <code>prod-k8s</code> (운영), <code>build</code>, <code>build-k8s</code> (빌드 구역)</td></tr>
+<tr><td><code>playbooks/</code></td><td><code>NN-*.yml</code> = Linux 가이드 장 번호, <code>k8s-NN-*.yml</code> = K8s 가이드 장 번호, <code>ops-*.yml</code> = 운영</td></tr>
+<tr><td><code>roles/</code></td><td>장별 역할 32개. 첫 주석에 가이드 절 번호가 있습니다.</td></tr>
+<tr><td><code>library/</code>, <code>plugins/</code></td><td>금고 모듈 <code>itsm_vault_kv</code>, lookup <code>itsm_vault</code>, 주소 필터</td></tr>
+<tr><td><code>upload/</code></td><td>운영자가 올리는 파일 (README 에 표)</td></tr>
+<tr><td><code>tests/</code></td><td>시험 환경: Docker 내부망에 서버마다 systemd 컨테이너, 인터넷 없음. 운영 설치에는 쓰지 않고 반출 묶음에서 빠집니다.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="in">
+<p>ITSM 설치 자동화 (Ansible) · 설계서 <code>ITSM_System_Design.md</code> v0.4.4 기준 (§12.10, §12.15.5, §19.3 결정 20·21). 예시의 도메인·주소·계정 이름 꼬리(<code>_x2q7</code> 등)는 자리표시 값입니다.</p>
+<p><a href="../ansible-runbook/">신규 구축 절차 (Ansible)</a> · <a href="../install/">운영환경 설치 가이드 (Linux)</a> · <a href="../install-k8s/">설치 가이드 (Kubernetes)</a> · <a href="../deploy/">운영환경 배포 절차</a> · <a href="../">솔루션 소개 페이지</a> · <a href="../manual/">운영 매뉴얼</a> · <a href="../design/">설계서 전문 (v0.4.4)</a></p>
+</div></footer>
+
+<script>
+{
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', async () => {
+      const t = b.parentElement.querySelector('code').innerText;
+      try { await navigator.clipboard.writeText(t); b.textContent = '복사됨'; }
+      catch { b.textContent = '복사 안 됨'; }
+      setTimeout(() => { b.textContent = '복사'; }, 1500);
+    });
+  }
+}
+</script>
+</body>
+</html>
